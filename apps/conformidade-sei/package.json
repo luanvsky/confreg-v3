@@ -1,0 +1,10 @@
+{
+  "name": "conformidade-sei",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Extracao determinística de processos do SEI para analise de conformidade (Macrofuncao SIAFI 020314).",
+  "dependencies": {
+    "pdf-parse": "^2.4.5"
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+triagem/
+.vercel/
+*.crdownload
+.DS_Store

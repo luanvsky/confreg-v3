@@ -1,0 +1,107 @@
+# =============================================================================
+# CONFREG v3 — .gitignore
+# =============================================================================
+
+# --- Node.js ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+.pnpm-store/
+dist/
+build/
+.next/
+out/
+# vercel.json mantido (configuração do app SEI)
+!vercel.json
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.venv/
+.env
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# --- Power BI ---
+*.pbix
+!dashboard/pbix/**
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+*.ipynb
+!notebooks/**/*.ipynb
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# --- IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Logs ---
+*.log
+npm-debug.log*
+
+# --- Pastas locais não relacionadas ao CONFREG ---
+APO/
+Rotina de atividades/
+
+# --- Temp / local ---
+tmp/
+*.tmp
+~*
+*.bak
+
+# --- Dados sensíveis (nunca commitar) ---
+*.csv
+*.xlsx
+*.tsv
+*.docx
+*.pdf
+*.pptx
+*.odt
+*.png
+*.jpg
+*.jpeg
+*.mp4
+*.zip
+
+# Exceções: manter arquivos de referência do dataset e docs
+!dataset/planilhas/**
+!dataset/imagens/**
+!docs/manual-da-conformidade-2026/**
+!docs/nosconformes/**
+!docs/normas/**
+!docs/relatorios/**
+!docs/historico/**
+
+# --- Environment ---
+.env.local
+.env.*.local
+
+# --- Misc ---
+.sass-cache/
+.glob/

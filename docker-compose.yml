@@ -1,0 +1,20 @@
+# CONFREG v3 — Docker Compose
+services:
+  conformidade-sei:
+    build: .
+    ports:
+      - "8100:8100"
+    environment:
+      - CONFORMIDADE_PYTHON=python3
+    volumes:
+      - ./apps/conformidade-sei:/app/apps/conformidade-sei
+      - ./scripts:/app/scripts
+    command: node apps/conformidade-sei/app/servidor.mjs
+
+  conformidade-streamlit:
+    build: .
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./apps/conformidade-streamlit:/app/apps/conformidade-streamlit
+    command: streamlit run apps/conformidade-streamlit/app.py --server.port 8501 --server.address 0.0.0.0

@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "CONFREG v3 — Conformidade de Registro de Gestão"
+message: "Se você utilizar este software, por favor cite-o conforme os metadados abaixo."
+type: software
+authors:
+  - given-names: "Luan V."
+    family-names: "Sky"
+    affiliation: "PROCC/UFS — Programa de Pós-Graduação em Ciência da Computação, Universidade Federal de Sergipe"
+    email: "luanvsky@users.noreply.github.com"
+repository-code: "https://github.com/luanvsky/confreg-v3"
+url: "https://github.com/luanvsky/confreg-v3"
+version: "3.0.0"
+date-released: "2026-12-14"
+license: "MIT"
+keywords:
+  - "conformidade de registro de gestão"
+  - "SEI"
+  - "SIAFI"
+  - "data warehouse"
+  - "business intelligence"
+  - "governança de dados"
+  - "LGPD"
+  - "mestrado"
+  - "PROCC/UFS"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.placeholder"

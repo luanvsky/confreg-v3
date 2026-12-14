@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conformidade SEI — pré-análise</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --sup:#fff; --lin:#e2e5ea; --txt:#1c2024; --txt2:#5b6470; --dim:#8a939e;
+    --ok:#1a7f4b; --okbg:#e8f5ee; --err:#b3261e; --errbg:#fdecea; --warn:#8a5a00; --warnbg:#fdf3e0;
+    --azul:#1f5fa8; --raio:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font:15px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  header{background:var(--sup);border-bottom:1px solid var(--lin);padding:16px 22px}
+  header h1{margin:0;font-size:17px;font-weight:650}
+  header p{margin:4px 0 0;color:var(--txt2);font-size:13px}
+  main{max-width:1000px;margin:0 auto;padding:22px 18px 60px}
+  section{background:var(--sup);border:1px solid var(--lin);border-radius:var(--raio);padding:18px;margin-bottom:16px}
+  h2{margin:0 0 12px;font-size:15px;font-weight:650}
+  h3{margin:16px 0 6px;font-size:13.5px;font-weight:650;color:var(--txt2);
+    text-transform:uppercase;letter-spacing:.04em}
+  .solte{border:2px dashed var(--lin);border-radius:var(--raio);padding:30px 18px;text-align:center;
+    color:var(--txt2);cursor:pointer;transition:.15s;background:#fbfcfd}
+  .solte:hover,.solte.sobre{border-color:var(--azul);background:#f0f6fd;color:var(--azul)}
+  .solte b{display:block;font-size:15px;color:var(--txt);margin-bottom:4px}
+  ul.arquivos{list-style:none;margin:14px 0 0;padding:0}
+  ul.arquivos li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--lin);
+    border-radius:8px;margin-bottom:6px;font-size:13.5px}
+  ul.arquivos .tam{color:var(--dim);margin-left:auto;font-variant-numeric:tabular-nums}
+  ul.arquivos button{border:none;background:none;color:var(--err);cursor:pointer;font-size:16px;line-height:1}
+  .acoes{display:flex;gap:10px;align-items:center;margin-top:16px}
+  button.prim{background:var(--azul);color:#fff;border:none;border-radius:8px;padding:10px 20px;
+    font-size:14px;font-weight:600;cursor:pointer}
+  button.prim:disabled{background:#c3c9d1;cursor:not-allowed}
+  button.sec{background:#fff;border:1px solid var(--lin);border-radius:8px;padding:9px 16px;
+    font-size:13.5px;cursor:pointer;color:var(--txt2)}
+  .vazio{color:var(--dim);font-size:14px;text-align:center;padding:26px 0}
+  .erro{background:var(--errbg);border:1px solid #f3c4c0;color:var(--err);padding:12px 14px;
+    border-radius:8px;font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
+  th,td{border:1px solid var(--lin);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#f2f4f7;font-weight:600;font-size:12.5px;color:var(--txt2)}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .selo{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:650}
+  .selo.ok{background:var(--okbg);color:var(--ok)}
+  .selo.err{background:var(--errbg);color:var(--err)}
+  .selo.warn{background:var(--warnbg);color:var(--warn)}
+  .final{border-radius:var(--raio);padding:16px 18px;border:1px solid}
+  .final.ok{background:var(--okbg);border-color:#bfe3cf}
+  .final.err{background:var(--errbg);border-color:#f3c4c0}
+  .final.warn{background:var(--warnbg);border-color:#f0dcb4}
+  .final .rot{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--txt2)}
+  .final .val{font-size:22px;font-weight:700;margin:2px 0 6px}
+  .final.ok .val{color:var(--ok)} .final.err .val{color:var(--err)} .final.warn .val{color:var(--warn)}
+  .doc{border:1px solid var(--lin);border-radius:8px;margin-bottom:8px;overflow:hidden}
+  .doc>summary{padding:10px 12px;cursor:pointer;display:flex;gap:10px;align-items:center;
+    font-size:13.5px;background:#fbfcfd;list-style:none}
+  .doc>summary::-webkit-details-marker{display:none}
+  .doc>summary .n{font-weight:650}
+  .doc>summary .pg{color:var(--dim);font-size:12.5px}
+  .doc>summary .selo{margin-left:auto}
+  .doc .corpo{padding:12px;border-top:1px solid var(--lin);font-size:13.5px}
+  .campo{margin-bottom:10px}
+  .campo .r{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+  .campo .v{white-space:pre-wrap}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--txt2)}
+  .obs{background:#f7f9fb;border-left:3px solid var(--azul);padding:8px 12px;margin:6px 0;
+    font-size:13px;border-radius:0 6px 6px 0}
+  .achado{background:var(--errbg);border-left:3px solid var(--err);padding:10px 12px;margin:8px 0;
+    border-radius:0 6px 6px 0;font-size:13.5px}
+  .achado b{color:var(--err)}
+  .ressalva{margin-top:14px;font-size:12.5px;color:var(--dim);border-top:1px solid var(--lin);padding-top:10px}
+  .imagem{border:1px solid var(--lin);border-radius:8px;padding:8px;margin:6px 0}
+  .imagem img{max-width:100%;border:1px solid var(--lin);border-radius:4px;display:block;margin-top:6px}
+  .carregando{display:flex;align-items:center;gap:10px;color:var(--txt2);font-size:14px}
+  .giro{width:16px;height:16px;border:2px solid var(--lin);border-top-color:var(--azul);
+    border-radius:50%;animation:g .7s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Conformidade SEI — pré-análise</h1>
+  <p>Coloque os documentos do processo. A análise segue o Manual da Conformidade de Registro de Gestão do IFS e a Macrofunção SIAFI 020314.</p>
+</header>
+
+<main>
+  <section id="secEntrada">
+    <h2>1. Documentos</h2>
+    <div class="solte" id="solte">
+      <b>Arraste os PDFs aqui</b>
+      ou clique para escolher. Documentos individuais, até <b>3 MB</b> cada
+      (o Vercel recusa requisições maiores — o processo inteiro fica na versão local).
+    </div>
+    <input type="file" id="entrada" accept="application/pdf" multiple hidden>
+    <ul class="arquivos" id="lista"></ul>
+    <div class="erro" id="avisoTamanho" style="display:none"></div>
+    <div class="acoes">
+      <button class="prim" id="btnAnalisar" disabled>Analisar</button>
+      <button class="sec" id="btnLimpar">Limpar</button>
+      <span class="mono" id="resumoArquivos"></span>
+    </div>
+  </section>
+
+  <section id="secSaida" style="display:none">
+    <div id="saida"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var arquivos = [];
+  var rejeitados = [];
+  var ultimoId = null;
+  var LIMITE = 3 * 1024 * 1024; // 3 MB: base64 infla ~33% e o Vercel corta ~4,5 MB
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+  function moeda(n) {
+    if (n == null) return '—';
+    return 'R$ ' + Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function kb(n) { return n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+
+  /* ------------------------------------------------------ seleção de PDFs */
+  function addArquivos(lista) {
+    Array.prototype.forEach.call(lista, function (f) {
+      if (!/\.pdf$/i.test(f.name)) return;
+      if (f.size > LIMITE) {
+        if (!rejeitados.some(function (r) { return r.nome === f.name; })) {
+          rejeitados.push({ nome: f.name, tamanho: f.size });
+        }
+        return;
+      }
+      if (arquivos.some(function (a) { return a.file.name === f.name && a.file.size === f.size; })) return;
+      arquivos.push({ file: f });
+    });
+    desenharLista();
+  }
+  function desenharLista() {
+    var ul = $('lista');
+    ul.innerHTML = arquivos.map(function (a, i) {
+      return '<li><span>' + esc(a.file.name) + '</span>' +
+        '<span class="tam">' + kb(a.file.size) + '</span>' +
+        '<button type="button" data-i="' + i + '" title="remover">&times;</button></li>';
+    }).join('');
+    Array.prototype.forEach.call(ul.querySelectorAll('button'), function (b) {
+      b.onclick = function () { arquivos.splice(Number(b.dataset.i), 1); desenharLista(); };
+    });
+    var av = $('avisoTamanho');
+    if (rejeitados.length) {
+      av.style.display = 'block';
+      av.innerHTML = '<b>Documento(s) não adicionado(s) por exceder 3 MB</b> (o Vercel limita a requisição em ~4,5 MB; ' +
+        'com a codificação base64, 3 MB já vira ~4 MB):<br>' +
+        rejeitados.map(function (r) { return '· ' + esc(r.nome) + ' (' + kb(r.tamanho) + ')'; }).join('<br>');
+    } else {
+      av.style.display = 'none';
+      av.innerHTML = '';
+    }
+    $('btnAnalisar').disabled = arquivos.length === 0;
+    var total = arquivos.reduce(function (s, a) { return s + a.file.size; }, 0);
+    $('resumoArquivos').textContent = arquivos.length
+      ? arquivos.length + ' arquivo(s), ' + kb(total) : '';
+  }
+
+  /* ------------------------------------------------------------ envio */
+  function lerBase64(file) {
+    return new Promise(function (ok, erro) {
+      var r = new FileReader();
+      r.onload = function () { ok(String(r.result).split(',')[1] || ''); };
+      r.onerror = function () { erro(new Error('falha ao ler ' + file.name)); };
+      r.readAsDataURL(file);
+    });
+  }
+
+  function analisar() {
+    var btn = $('btnAnalisar');
+    btn.disabled = true;
+    $('secSaida').style.display = 'block';
+    $('saida').innerHTML = '<div class="carregando"><span class="giro"></span> Lendo os PDFs e conferindo os documentos…</div>';
+
+    Promise.all(arquivos.map(function (a) {
+      return lerBase64(a.file).then(function (b64) {
+        return { nome: a.file.name, base64: b64 };
+      });
+    })).then(function (payload) {
+      return fetch('/api/analisar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ arquivos: payload })
+      });
+    }).then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.ok) throw new Error(d.erro || 'falha na análise');
+        ultimoId = d.id;
+        desenhar(d.parecer);
+      })
+      .catch(function (e) {
+        $('saida').innerHTML = '<div class="erro"><b>Não foi possível analisar.</b><br>' + esc(e.message) + '</div>';
+      })
+      .then(function () { btn.disabled = false; });
+  }
+
+  /* ------------------------------------------------------------ saída */
+  function desenhar(p) {
+    var cor = p.parecer === 'SEM RESTRIÇÃO' ? 'ok' : (p.parecer === 'COM RESTRIÇÃO' ? 'err' : 'warn');
+    var h = [];
+
+    h.push('<h2>2. Pré-parecer</h2>');
+    h.push('<div class="final ' + cor + '"><div class="rot">Parecer final da conformidade</div>' +
+      '<div class="val">' + esc(p.parecer) + '</div><div>' + esc(p.motivo) + '</div></div>');
+
+    h.push('<h3>Resumo do processo</h3><table>' +
+      '<tr><th style="width:190px">Nº do Processo</th><td class="mono">' + esc(p.processo) + '</td></tr>' +
+      '<tr><th>Assunto / Objeto</th><td>' + esc(p.objeto) + '</td></tr>' +
+      '<tr><th>Valor total</th><td class="num" style="text-align:left"><b>' + moeda(p.valorTotal) + '</b>' +
+      (p.valorTotalOrigem ? '<div class="mono">' + esc(p.valorTotalOrigem) + '</div>' : '') + '</td></tr>' +
+      '<tr><th>Documentos na árvore</th><td>' + p.documentos.length +
+      (p.paginasEmImagem ? ' &middot; <b>' + p.paginasEmImagem + ' página(s) em imagem</b>' : '') + '</td></tr>' +
+      '</table>');
+
+    if (p.achados && p.achados.length) {
+      h.push('<h3>Achados que geram restrição (' + p.achados.length + ')</h3>');
+      p.achados.forEach(function (a) {
+        h.push('<div class="achado"><b>' + esc(a.titulo) + '</b><br>' + esc(a.detalhe));
+        if (a.norma) h.push('<div class="mono" style="margin-top:6px">Base normativa: ' + esc(a.norma) + '</div>');
+        if (a.evidencias && a.evidencias.length) {
+          a.evidencias.forEach(function (e) {
+            h.push('<div class="mono">evidência: ' + esc(e) + '</div>');
+          });
+        }
+        h.push('</div>');
+      });
+    }
+
+    if (p.conferencias && p.conferencias.length) {
+      h.push('<h3>Conferência de valores</h3><table><tr><th>Documento hábil</th><th>Confrontado com</th>' +
+        '<th class="num">Valor 1</th><th class="num">Valor 2</th><th>Bate?</th></tr>');
+      p.conferencias.forEach(function (c) {
+        var selo = c.estimado ? '<span class="selo warn">valor estimado</span>'
+          : (c.bate ? '<span class="selo ok">confere</span>' : '<span class="selo err">diverge</span>');
+        h.push('<tr><td>' + esc(c.de) + '</td><td>' + esc(c.para) + '</td>' +
+          '<td class="num">' + moeda(c.deValor) + '</td><td class="num">' + moeda(c.paraValor) + '</td>' +
+          '<td>' + selo + '</td></tr>');
+      });
+      h.push('</table>');
+    }
+
+    h.push('<h3>Análise documental compilada</h3>');
+    p.documentos.forEach(function (d, i) {
+      var selo = d.resultado === 'COM RESTRIÇÃO' ? 'err' : 'ok';
+      h.push('<details class="doc"' + (d.resultado === 'COM RESTRIÇÃO' || d.emImagem ? ' open' : '') + '>' +
+        '<summary><span class="n">' + esc(d.tipo) + ' ' + esc(d.numero) + '</span>' +
+        '<span class="pg">pág. ' + d.paginas.join(', ') + ' &middot; ' + esc(d.papel) + '</span>' +
+        '<span class="selo ' + (d.emImagem ? 'warn' : selo) + '">' +
+        (d.emImagem ? 'conferir imagem' : esc(d.resultado)) + '</span></summary><div class="corpo">');
+
+      var rotuloConfianca = {
+        total: 'valor declarado como total',
+        valor: 'valor declarado no documento',
+        unico: 'valor único do documento',
+        estimado: 'ESTIMADO — o documento tem vários números e nenhum total declarado'
+      }[d.confianca] || '';
+
+      h.push('<div class="campo"><div class="r">Valor de referência</div><div class="v">' +
+        (d.valorReferencia == null ? '<i>não identificado no texto</i>' : '<b>' + moeda(d.valorReferencia) + '</b>') +
+        (rotuloConfianca ? '<div class="mono">' + esc(rotuloConfianca) + '</div>' : '') +
+        (d.origemValor ? '<div class="mono">' + esc(d.origemValor) + '</div>' : '') + '</div></div>');
+
+      if (d.ocorrencia) h.push('<div class="campo"><div class="r">Ocorrência / justificativa</div><div class="v">' + esc(d.ocorrencia) + '</div></div>');
+
+      if (d.assinaturas.length) {
+        h.push('<div class="campo"><div class="r">Assinatura eletrônica</div><div class="v">' +
+          d.assinaturas.map(function (a) { return esc(a.quem); }).join('<br>') + '</div></div>');
+      } else if (d.papel.indexOf('despacho') === 0) {
+        h.push('<div class="campo"><div class="r">Assinatura eletrônica</div><div class="v"><b>não encontrada</b></div></div>');
+      }
+
+      if (d.emImagem) {
+        h.push('<div class="campo"><div class="r">Página em imagem</div><div class="v">' +
+          'O conteúdo deste documento não é texto extraível. Confira visualmente antes de concluir:</div>');
+        d.paginas.forEach(function (pg) {
+          h.push('<div class="imagem"><button class="sec" type="button" ' +
+            'data-img="' + pg + '" data-arq="' + esc(d.arquivo || '') + '">Mostrar página ' + pg + '</button>' +
+            '<div data-alvo="' + pg + '"></div></div>');
+        });
+        h.push('</div>');
+      }
+
+      h.push('</div></details>');
+    });
+
+    /* Botões de imagem: pede ao servidor o PNG renderizado da página. */
+    Array.prototype.forEach.call(document.querySelectorAll('#saida button[data-img]'), function (b) {
+      b.onclick = function () {
+        var pg = b.dataset.img;
+        var alvo = b.parentNode.querySelector('[data-alvo]');
+        b.disabled = true; b.textContent = 'Carregando…';
+        fetch('/api/pagina?id=' + encodeURIComponent(ultimoId) +
+              '&arquivo=' + encodeURIComponent(b.dataset.arq) + '&pagina=' + encodeURIComponent(pg))
+          .then(function (r) { if (!r.ok) throw new Error('não foi possível renderizar'); return r.blob(); })
+          .then(function (blob) {
+            var img = document.createElement('img');
+            img.src = URL.createObjectURL(blob);
+            alvo.innerHTML = ''; alvo.appendChild(img);
+            b.remove();
+          })
+          .catch(function (e) {
+            b.disabled = false;
+            b.textContent = 'Renderização indisponível na versão web — abra o PDF e confira a página ' + pg;
+          });
+      };
+    });
+
+    if (p.observacoes && p.observacoes.length) {
+      h.push('<h3>Observações (não geram restrição)</h3>');
+      p.observacoes.forEach(function (o) { h.push('<div class="obs">' + esc(o) + '</div>'); });
+    }
+
+    h.push('<div class="ressalva">' + esc(p.ressalva) + '</div>');
+    $('saida').innerHTML = h.join('');
+  }
+
+  /* ------------------------------------------------------------ eventos */
+  $('solte').onclick = function () { $('entrada').click(); };
+  $('entrada').onchange = function (e) { addArquivos(e.target.files); e.target.value = ''; };
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    $('solte').addEventListener(ev, function (e) { e.preventDefault(); $('solte').classList.add('sobre'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    $('solte').addEventListener(ev, function (e) { e.preventDefault(); $('solte').classList.remove('sobre'); });
+  });
+  $('solte').addEventListener('drop', function (e) { addArquivos(e.dataTransfer.files); });
+  $('btnAnalisar').onclick = analisar;
+  $('btnLimpar').onclick = function () {
+    if (ultimoId) fetch('/api/limpar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: ultimoId }) });
+    arquivos = []; rejeitados = []; ultimoId = null; desenharLista();
+    $('secSaida').style.display = 'none'; $('saida').innerHTML = '';
+  };
+})();
+</script>
+</body>
+</html>

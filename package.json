@@ -1,0 +1,34 @@
+{
+  "name": "confreg-v3",
+  "version": "3.0.0",
+  "private": true,
+  "description": "CONFREG v3 — Conformidade de Registro de Gestão. Plataforma unificada de pré-análise de conformidade (SEI + SIAFI 020314) com camada de governança de dados e painel analítico Power BI.",
+  "license": "MIT",
+  "author": "Luan V. Sky <luanvsky@users.noreply.github.com>",
+  "homepage": "https://github.com/luanvsky/confreg-v3",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/luanvsky/confreg-v3.git"
+  },
+  "keywords": [
+    "conformidade",
+    "registro-de-gestao",
+    "sei",
+    "siafi",
+    "data-warehouse",
+    "business-intelligence",
+    "governanca-de-dados",
+    "lgpd",
+    "mestrado",
+    "procc-ufs"
+  ],
+  "scripts": {
+    "start:sei": "cd apps/conformidade-sei && node app/servidor.mjs",
+    "install:sei": "cd apps/conformidade-sei && npm install",
+    "lint": "echo \"Lint configurado por componente\"",
+    "test": "echo \"Testes configurados por componente\""
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

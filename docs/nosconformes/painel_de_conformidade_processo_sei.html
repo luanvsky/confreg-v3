@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Conformidade Processo SEI - IFS Campus Glória</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom Chart Container Styles -->
+    <style>
+        /* Chart Container Styling as per mandate */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 380px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 340px;
+            }
+        }
+        /* Custom Scrollbar for smoother feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Chosen Palette: Slate & Emerald Harmony (Fundo Neutro Quente #f8fafc, Texto Principal #0f172a, Status Aprovado Emerald #059669, Elementos de Apoio Slate #475569 e Indigo #4f46e5) -->
+    
+    <!-- Application Structure Plan: O aplicativo foi estruturado em um painel interativo de controle de auditoria de conformidade (Dashboard) com 4 visões estratégicas: 1. Visão Geral (Resumo do Parecer, Indicadores Chave de Desempenho e Alertas); 2. Cronograma e Trâmite SEI (Linha do tempo interativa e filtrável dos atos administrativos); 3. Conciliação Financeira e Tributária (Gráficos interativos com Chart.js detalhando a decomposição do valor de R$ 21.000,84, fluxo orçamentário e simulação visual da retenção do ISS + taxa DAM); 4. Repositório de Documentos e Certidões (Matriz interativa de auditoria documental com filtros de busca). Essa estrutura foi escolhida para transformar o relatório técnico extenso em uma experiência de consulta rápida e auditabilidade transparente para gestores e órgãos de controle. -->
+    
+    <!-- Visualization & Content Choices: 1. Indicadores de Status -> Goal: Informar rápida aprovação -> Métricas em Cards de Alto Impacto -> Design visual limpo sem SVG. 2. Decomposição da NFS-e (Materiais vs Mão de Obra) -> Goal: Comparar proporção -> Donut Chart (Chart.js Canvas) -> Hover com valores exatos -> Permite visualizar que 92% foi investimento em material. 3. Fluxo de Conciliação Financeira -> Goal: Comparar estágios financeiros -> Bar Chart (Chart.js Canvas) -> Comparativo Empenho x Bruto x Líquido x Tributos. 4. Trâmite Processual -> Goal: Organizar linha temporal -> Timeline HTML/CSS com seletores JS -> Filtros por fase processual. CONFIRMAÇÃO: Nenhum gráfico SVG ou Mermaid JS foi utilizado. -->
+    
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <!-- HEADER DE NAVEGAÇÃO -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-xl shadow-inner">
+                    ✓
+                </div>
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Instituto Federal de Sergipe - Campus Glória</span>
+                    <h1 class="text-lg font-bold leading-tight">Auditoria & Conformidade de Registro de Gestão</h1>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 text-xs bg-slate-800 p-2 rounded-lg border border-slate-700">
+                <span class="text-slate-400">Processo SEI:</span>
+                <span class="font-mono font-semibold text-emerald-300">23060.002433/2026-38</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- RESUMO DE MÉTRICAS (KPI BANNER) -->
+    <section class="bg-slate-800 text-white border-b border-slate-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                
+                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60 flex flex-col justify-between">
+                    <span class="text-xs text-slate-400 font-medium">Parecer de Conformidade</span>
+                    <div class="mt-2 flex items-center justify-between">
+                        <span class="text-xl font-extrabold text-emerald-400">SEM RESTRIÇÃO</span>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-900/80 text-emerald-200 border border-emerald-500/30">
+                            Aprovado 100%
+                        </span>
+                    </div>
+                    <span class="text-[11px] text-slate-400 mt-2">Macrofunção SIAFI 020314 atendida</span>
+                </div>
+
+                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60 flex flex-col justify-between">
+                    <span class="text-xs text-slate-400 font-medium">Valor Total Homologado</span>
+                    <div class="mt-2">
+                        <span class="text-2xl font-extrabold text-white">R$ 21.000,84</span>
+                    </div>
+                    <span class="text-[11px] text-slate-400 mt-2">Liquidação física e financeira exata</span>
+                </div>
+
+                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60 flex flex-col justify-between">
+                    <span class="text-xs text-slate-400 font-medium">Contratada / Favorecida</span>
+                    <div class="mt-2">
+                        <span class="text-sm font-semibold text-slate-200 block truncate" title="FWD INSTALAÇÕES LTDA">FWD INSTALAÇÕES LTDA</span>
+                        <span class="text-xs text-slate-400">Contrato nº 06/2026</span>
+                    </div>
+                    <span class="text-[11px] text-emerald-400 mt-1">Optante do Simples Nacional</span>
+                </div>
+
+                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60 flex flex-col justify-between">
+                    <span class="text-xs text-slate-400 font-medium">Data do Pagamento Final</span>
+                    <div class="mt-2 flex items-center justify-between">
+                        <span class="text-xl font-bold text-slate-100">31/08/2026</span>
+                        <span class="text-xs bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-700">PIX SIAFI</span>
+                    </div>
+                    <span class="text-[11px] text-slate-400 mt-1">Conformidade em 01/09/2026</span>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- NAVEGAÇÃO DE ABAS PRINCIPAIS -->
+    <div class="bg-white border-b border-slate-200 shadow-sm sticky top-[72px] z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <nav class="flex space-x-8 overflow-x-auto" id="mainTabs">
+                <button onclick="switchTab('visao-geral')" id="tab-visao-geral" class="tab-button border-emerald-600 text-emerald-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-150">
+                    📋 Visão Geral & Parecer
+                </button>
+                <button onclick="switchTab('tramite')" id="tab-tramite" class="tab-button border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-150">
+                    ⏱️ Linha do Tempo (Trâmite SEI)
+                </button>
+                <button onclick="switchTab('conciliacao')" id="tab-conciliacao" class="tab-button border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-150">
+                    📊 Conciliação Financeira & Retenções
+                </button>
+                <button onclick="switchTab('documentos')" id="tab-documentos" class="tab-button border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-150">
+                    📁 Matriz de Documentos SEI
+                </button>
+                <button onclick="switchTab('ia')" id="tab-ia" class="tab-button border-transparent text-indigo-600 hover:text-indigo-800 hover:border-indigo-300 whitespace-nowrap py-4 px-1 border-b-2 font-bold text-sm transition-colors duration-150 flex items-center gap-1.5">
+                    <span class="inline-block animate-pulse">🤖</span> IA Audita SEI (Gemini API)
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ABA 1: VISÃO GERAL & PARECER -->
+        <section id="sec-visao-geral" class="space-y-6">
+            
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 shadow-sm">
+                <div class="flex items-start space-x-4">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-2xl flex-shrink-0 shadow">
+                        ✓
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <h2 class="text-xl font-bold text-emerald-950">Parecer Final do Controle Interno: Sem Restrição</h2>
+                            <span class="text-xs bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded font-semibold">Homologado</span>
+                        </div>
+                        <p class="text-sm text-emerald-900 leading-relaxed">
+                            A análise da instrução do <strong>Processo SEI nº 23060.002433/2026-38</strong> demonstra o fiel cumprimento de todas as etapas e requisitos previstos na <strong>Macrofunção SIAFI 020314</strong> e na legislação financeira aplicada à Administração Pública Federal. A despesa encontra-se devidamente amparada por nota fiscal idônea, medição técnica detalhada e comprovante fotográfico da execução no Campus Nossa Senhora da Glória.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Introdução Contextual -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h3 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
+                    <span>📌</span> Contexto e Objeto do Processo
+                </h3>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    Esta seção apresenta o resumo executivo referente aos serviços de engenharia contratados para o <strong>IFS Campus Nossa Senhora da Glória</strong>. A contratação abrange serviços comuns de engenharia de operação eventual, manutenção corretiva e preventiva, com fornecimento e reposição de peças novas em postos de medição, subestações e redes elétricas de baixa e média tensão.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Unidade Beneficiada</span>
+                        <span class="text-sm font-bold text-slate-800 mt-1 block">IFS - Campus Glória</span>
+                        <span class="text-xs text-slate-500">CNPJ: 10.728.444/0007-97</span>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Fiscal Técnico Titular</span>
+                        <span class="text-sm font-bold text-slate-800 mt-1 block">Antônio Almeida dos Santos Filho</span>
+                        <span class="text-xs text-slate-500">Designado pela Portaria nº 733/2026</span>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Classificação Orçamentária</span>
+                        <span class="text-sm font-bold text-slate-800 mt-1 block">Natureza: 339039 (Subitem 17)</span>
+                        <span class="text-xs text-slate-500">Manutenção de Máq. e Equipamentos</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Destaques de Pontos Críticos e Soluções Auditadas -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center space-x-2 text-indigo-600 font-bold text-sm uppercase tracking-wide">
+                        <span>💡</span>
+                        <h4>Tratamento da Taxa Expediente DAM (R$ 10,00)</h4>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        A Prefeitura de Nossa Senhora da Glória incluiu no Documento de Arrecadação Municipal (DAM) uma taxa de R$ 10,00 relativa ao expediente de emissão do boleto do ISS (R$ 934,54), totalizando R$ 944,54. 
+                    </p>
+                    <div class="p-3 bg-indigo-50 border border-indigo-100 rounded-lg text-xs text-indigo-900">
+                        <strong>Solução Aprovada (Despacho SEI 1057388):</strong> O valor da taxa de R$ 10,00 foi abatido diretamente do valor líquido devido à contratada FWD, garantindo que o custo total para o IFS permanecesse exatamente em R$ 21.000,84, sem gerar qualquer excesso de despesa pública.
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex items-center space-x-2 text-indigo-600 font-bold text-sm uppercase tracking-wide">
+                        <span>⚖️</span>
+                        <h4>Dispensa de Retenção do INSS & Variação do Contrato</h4>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        A verificação tributária contábil (Despacho DCF nº 1055844) confirmou a isenção de retenção previdenciária (INSS) por se tratar de empresa optante do Simples Nacional em serviços de manutenção de engenharia.
+                    </p>
+                    <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+                        <strong>Aviso Formal do SIAFI:</strong> A indicação "Contrato 03/2026" na descrição complementar do SIAFI (em vez de Contrato 06/2026) tratou-se de mera inconsistência cadastral de sistema, sem qualquer prejuízo à validade do ato.
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ABA 2: LINHA DO TEMPO (TRÂMITE SEI) -->
+        <section id="sec-tramite" class="hidden space-y-6">
+            
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-900 mb-2">⏱️ Cronograma e Trâmite dos Atos Administrativos</h2>
+                <p class="text-sm text-slate-600">
+                    Acompanhe a sequência cronológica da instrução processual, desde a designação fiscal até o arquivamento pós-pagamento. Utilize os filtros abaixo para isolar fidedignamente cada fase da gestão.
+                </p>
+
+                <!-- Filtros da Linha do Tempo -->
+                <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-slate-100" id="timelineFilters">
+                    <button onclick="filterTimeline('all')" class="tl-btn bg-slate-900 text-white text-xs px-3 py-1.5 rounded-lg font-medium shadow-sm transition">Todos os Atos (15)</button>
+                    <button onclick="filterTimeline('planejamento')" class="tl-btn bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs px-3 py-1.5 rounded-lg font-medium transition">Planejamento & Empenho</button>
+                    <button onclick="filterTimeline('execucao')" class="tl-btn bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs px-3 py-1.5 rounded-lg font-medium transition">Execução & Medição</button>
+                    <button onclick="filterTimeline('liquidacao')" class="tl-btn bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs px-3 py-1.5 rounded-lg font-medium transition">Liquidação & Contabilidade</button>
+                    <button onclick="filterTimeline('pagamento')" class="tl-btn bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs px-3 py-1.5 rounded-lg font-medium transition">Pagamento & Conformidade</button>
+                </div>
+            </div>
+
+            <!-- Componente Timeline -->
+            <div class="relative border-l-2 border-slate-200 ml-4 md:ml-32 space-y-6 py-4" id="timelineContainer">
+                <!-- Inserido dinamicamente via JS -->
+            </div>
+
+        </section>
+
+        <!-- ABA 3: CONCILIAÇÃO FINANCEIRA & RETENÇÕES -->
+        <section id="sec-conciliacao" class="hidden space-y-6">
+            
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h2 class="text-lg font-bold text-slate-900 mb-2">📊 Conciliação Orçamentária, Financeira e Tributária</h2>
+                <p class="text-sm text-slate-600">
+                    Esta seção apresenta a demonstração analítica do fluxo dos recursos públicos. Os gráficos detalham a divisão dos custos executados e confirmam a exatidão entre o empenho orçamentário, a nota fiscal e os repasses financeiros bancários.
+                </p>
+            </div>
+
+            <!-- Grid de Gráficos -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- Gráfico 1: Composicao NFS-e -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-base font-bold text-slate-900">Composição da Nota Fiscal (NFS-e 60)</h3>
+                            <span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">R$ 21.000,84</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-4">
+                            Detalhamento entre o fornecimento de peças/materiais de engenharia e os custos de mão de obra especializada.
+                        </p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chartNfseComposicao"></canvas>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 flex justify-between">
+                        <span>• Materiais: R$ 19.335,84 (92,1%)</span>
+                        <span>• Mão de Obra: R$ 1.665,00 (7,9%)</span>
+                    </div>
+                </div>
+
+                <!-- Gráfico 2: Fluxo Financeiro -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-base font-bold text-slate-900">Fluxo de Desembolso Financeiro</h3>
+                            <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-semibold">100% Conciliado</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-4">
+                            Comparativo entre a Reserva Orçamentária (Empenho), o Valor Atestado Bruto e o Desembolso Líquido Realizado.
+                        </p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chartFluxoFinanceiro"></canvas>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500 flex justify-between">
+                        <span>• Saldo Empenho Residual: R$ 0,94</span>
+                        <span>• Repasse Tributário: R$ 944,54</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Tabela Demonstrativa da Conciliação -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Tabela de Conciliação Físico-Financeira Analítica</h3>
+                        <p class="text-xs text-slate-500">Confronto dos registros do empenho às ordens bancárias de quitação</p>
+                    </div>
+                    <span class="text-xs bg-indigo-50 text-indigo-700 font-semibold px-3 py-1.5 rounded-lg border border-indigo-100">
+                        SIAFI UG Emitente: 158134
+                    </span>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                                <th class="p-3.5">Etapa Executiva</th>
+                                <th class="p-3.5">Documento Suporte</th>
+                                <th class="p-3.5">Credor / Favorecido</th>
+                                <th class="p-3.5 text-right">Valor Bruto</th>
+                                <th class="p-3.5 text-right">Retenções</th>
+                                <th class="p-3.5 text-right">Valor Líquido</th>
+                                <th class="p-3.5 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-3.5 font-medium text-slate-900">Reserva Orçamentária</td>
+                                <td class="p-3.5">Nota de Empenho 2026NE000620</td>
+                                <td class="p-3.5">FWD INSTALAÇÕES LTDA</td>
+                                <td class="p-3.5 text-right font-mono">R$ 21.001,78</td>
+                                <td class="p-3.5 text-right font-mono text-slate-400">R$ 0,00</td>
+                                <td class="p-3.5 text-right font-mono font-medium">R$ 21.001,78</td>
+                                <td class="p-3.5 text-center"><span class="px-2 py-0.5 rounded text-[10px] bg-slate-100 text-slate-700 font-semibold">Saldo Suficiente</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-3.5 font-medium text-slate-900">Documento Hábil (Liquidação)</td>
+                                <td class="p-3.5">NFS-e nº 2026000000060</td>
+                                <td class="p-3.5">FWD INSTALAÇÕES LTDA</td>
+                                <td class="p-3.5 text-right font-mono">R$ 21.000,84</td>
+                                <td class="p-3.5 text-right font-mono text-amber-600">R$ 934,54 (ISS)</td>
+                                <td class="p-3.5 text-right font-mono font-medium">R$ 20.066,30</td>
+                                <td class="p-3.5 text-center"><span class="px-2 py-0.5 rounded text-[10px] bg-emerald-100 text-emerald-800 font-semibold">Atestado p/ Fiscal</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-3.5 font-medium text-slate-900">Obrigação Tributária Municipal</td>
+                                <td class="p-3.5">Guia DAM Prefeitura Glória</td>
+                                <td class="p-3.5">Município de N. Sra. da Glória</td>
+                                <td class="p-3.5 text-right font-mono">R$ 944,54</td>
+                                <td class="p-3.5 text-right font-mono text-indigo-600">R$ 10,00 (Taxa Exp.)</td>
+                                <td class="p-3.5 text-right font-mono font-medium">R$ 944,54</td>
+                                <td class="p-3.5 text-center"><span class="px-2 py-0.5 rounded text-[10px] bg-indigo-100 text-indigo-800 font-semibold">Ajustado em Boleto</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="p-3.5 font-medium text-slate-900">Escrituração Contábil (SIAFI)</td>
+                                <td class="p-3.5">Nota de Sistema 2026NS009567</td>
+                                <td class="p-3.5">FWD INSTALAÇÕES LTDA</td>
+                                <td class="p-3.5 text-right font-mono">R$ 21.000,84</td>
+                                <td class="p-3.5 text-right font-mono text-amber-600">R$ 944,54</td>
+                                <td class="p-3.5 text-right font-mono font-medium">R$ 20.056,30</td>
+                                <td class="p-3.5 text-center"><span class="px-2 py-0.5 rounded text-[10px] bg-slate-100 text-slate-800 font-semibold">Lançado 26/08</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80 bg-emerald-50/30">
+                                <td class="p-3.5 font-medium text-slate-900">Pagamento Fornecedor</td>
+                                <td class="p-3.5">Ordem Bancária 2026OB004613</td>
+                                <td class="p-3.5 font-semibold">FWD INSTALAÇÕES LTDA (PIX)</td>
+                                <td class="p-3.5 text-right font-mono">R$ 20.056,30</td>
+                                <td class="p-3.5 text-right font-mono">R$ 0,00</td>
+                                <td class="p-3.5 text-right font-mono font-bold text-emerald-700">R$ 20.056,30</td>
+                                <td class="p-3.5 text-center"><span class="px-2 py-0.5 rounded text-[10px] bg-emerald-600 text-white font-semibold">Quitado 31/08</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-50/80 bg-emerald-50/30">
+                                <td class="p-3.5 font-medium text-slate-900">Recolhimento Tributário</td>
+                                <td class="p-3.5">Ordem Bancária 2026OB004614</td>
+                                <td class="p-3.5 font-semibold">Município de N. Sra. da Glória</td>
+                                <td class="p-3.5 text-right font-mono">R$ 944,54</td>
+                                <td class="p-3.5 text-right font-mono">R$ 0,00</td>
+                                <td class="p-3.5 text-right font-mono font-bold text-emerald-700">R$ 944,54</td>
+                                <td class="p-3.5 text-center"><span class="px-2 py-0.5 rounded text-[10px] bg-emerald-600 text-white font-semibold">Quitado 31/08</span></td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-slate-900 text-white font-bold border-t-2 border-slate-700">
+                                <td class="p-4" colspan="3">CONSOLIDAÇÃO TOTAL DOS DESEMBOLSOS BANCÁRIOS</td>
+                                <td class="p-4 text-right font-mono">R$ 21.000,84</td>
+                                <td class="p-4 text-right font-mono text-emerald-400">R$ 944,54</td>
+                                <td class="p-4 text-right font-mono text-emerald-400">R$ 21.000,84</td>
+                                <td class="p-4 text-center">
+                                    <span class="px-2 py-1 rounded bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider">
+                                        Exatidão 100%
+                                    </span>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Calculadora Simuladora da Retenção Tributária -->
+            <div class="bg-slate-900 text-white p-6 rounded-2xl shadow-sm border border-slate-800 space-y-4">
+                <h3 class="text-base font-bold text-emerald-400 flex items-center gap-2">
+                    <span>🧮</span> Mecânica do Calculo e Compensação Tributária
+                </h3>
+                <p class="text-xs text-slate-300">
+                    Entenda como a adição da taxa de R$ 10,00 no DAM municipal foi equilibrada com o valor líquido pago ao fornecedor:
+                </p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-center text-xs">
+                    <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                        <span class="text-slate-400 block mb-1">1. Valor Bruto Atestado</span>
+                        <span class="font-mono text-sm font-bold text-white">R$ 21.000,84</span>
+                    </div>
+                    <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                        <span class="text-slate-400 block mb-1">2. Imposto ISS (4,45%)</span>
+                        <span class="font-mono text-sm font-bold text-amber-400">(-) R$ 934,54</span>
+                    </div>
+                    <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                        <span class="text-slate-400 block mb-1">3. Taxa Expediente DAM</span>
+                        <span class="font-mono text-sm font-bold text-amber-400">(-) R$ 10,00</span>
+                    </div>
+                    <div class="bg-emerald-950 p-3 rounded-xl border border-emerald-500/40">
+                        <span class="text-emerald-300 block mb-1">4. Valor Líquido PIX (FWD)</span>
+                        <span class="font-mono text-sm font-bold text-emerald-400">(=) R$ 20.056,30</span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ABA 4: MATRIZ DE DOCUMENTOS SEI -->
+        <section id="sec-documentos" class="hidden space-y-6">
+            
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">📁 Matriz de Auditoria Documental do Processo SEI</h2>
+                    <p class="text-sm text-slate-600">
+                        Explore todos os registros, pareceres, certidões e despachos anexados aos autos. Clique em qualquer linha para abrir os detalhes do registro técnico.
+                    </p>
+                </div>
+                <!-- Barra de Busca -->
+                <div class="relative min-w-[260px]">
+                    <input type="text" id="docSearchInput" onkeyup="filterDocs()" placeholder="Buscar nº SEI, tipo ou palavra..." class="w-full text-xs pl-8 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+                    <span class="absolute left-2.5 top-2 text-slate-400 text-xs">🔍</span>
+                </div>
+            </div>
+
+            <!-- Tabela Repositório de Documentos -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs" id="docsTable">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                                <th class="p-3.5">Documento SEI / Peça</th>
+                                <th class="p-3.5">Código SEI</th>
+                                <th class="p-3.5">Resultado da Análise</th>
+                                <th class="p-3.5">Resumo da Observação / Atribuição</th>
+                                <th class="p-3.5 text-center">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700" id="docsTableBody">
+                            <!-- Inserido dinamicamente via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ABA 5: IA AUDITA SEI (GEMINI API) -->
+        <section id="sec-ia" class="hidden space-y-6">
+            
+            <!-- Banner Introdução Gemini IA -->
+            <div class="bg-gradient-to-r from-indigo-900 via-slate-900 to-slate-900 text-white p-6 rounded-2xl shadow-md border border-indigo-500/30">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="bg-indigo-500 text-white text-[10px] uppercase font-bold px-2 py-0.5 rounded tracking-wider">Gemini 3 Flash Preview</span>
+                            <span class="text-xs text-indigo-300 font-mono">Modelo Grounded de Auditoria Pública</span>
+                        </div>
+                        <h2 class="text-xl font-bold">Assistente Inteligente & Gerador de Pareceres SEI</h2>
+                        <p class="text-xs text-slate-300 max-w-2xl leading-relaxed">
+                            Utilize o poder do LLM Gemini para consultar dúvidas orçamentárias, analisar conformidade com a Macrofunção SIAFI 020314, fundamentar despachos de retenção tributária e emitir minutas oficiais de auditoria em segundos.
+                        </p>
+                    </div>
+                    <div class="flex-shrink-0 bg-slate-800/80 p-3 rounded-xl border border-indigo-400/20 text-center">
+                        <span class="text-xs text-slate-400 block mb-1">Status da API</span>
+                        <span class="text-xs font-semibold text-emerald-400 flex items-center justify-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> Gemini Conectado
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Coluna 1: Chatbot de Auditoria (2 Cols) -->
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[580px]">
+                    
+                    <!-- Chat Header -->
+                    <div class="p-4 border-b border-slate-100 bg-slate-50 rounded-t-2xl flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
+                                🤖
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Auditor Virtual do Processo SEI</h3>
+                                <p class="text-[11px] text-slate-500">Alimentado com a instrução do Processo 23060.002433/2026-38</p>
+                            </div>
+                        </div>
+                        <button onclick="clearChat()" class="text-[11px] text-slate-400 hover:text-slate-600 underline">Limpar Conversa</button>
+                    </div>
+
+                    <!-- Mensagens Container -->
+                    <div id="chatMessages" class="flex-grow p-4 overflow-y-auto space-y-4 text-xs">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                                IA
+                            </div>
+                            <div class="bg-indigo-50 border border-indigo-100 p-3 rounded-2xl rounded-tl-none text-indigo-950 max-w-[85%] leading-relaxed">
+                                Olá! Sou o assistente de auditoria com IA. Conheço todo o histórico, notas fiscais, empenhos (2026NE000620), retenção do ISS (R$ 934,54) e o abatimento da taxa do DAM de R$ 10,00 no Processo SEI nº 23060.002433/2026-38. Como posso ajudar sua fiscalização hoje?
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sugestões Rápidas de Perguntas -->
+                    <div class="p-2 border-t border-slate-100 bg-slate-50/50 overflow-x-auto flex gap-2">
+                        <button onclick="askQuickQuestion('Por que a inclusão da taxa de R$ 10,00 no DAM não gerou prejuízo ao erário?')" class="text-[10px] bg-white border border-slate-200 hover:border-indigo-300 text-slate-600 py-1 px-2.5 rounded-full whitespace-nowrap transition">
+                            ❓ Dúvida Taxa DAM R$ 10
+                        </button>
+                        <button onclick="askQuickQuestion('A empresa FWD precisava ter retenção de INSS na NFS-e 60?')" class="text-[10px] bg-white border border-slate-200 hover:border-indigo-300 text-slate-600 py-1 px-2.5 rounded-full whitespace-nowrap transition">
+                            ❓ Isenção de INSS
+                        </button>
+                        <button onclick="askQuickQuestion('Qual o embasamento para o Parecer Sem Restrição na Macrofunção SIAFI 020314?')" class="text-[10px] bg-white border border-slate-200 hover:border-indigo-300 text-slate-600 py-1 px-2.5 rounded-full whitespace-nowrap transition">
+                            ❓ Requisitos SIAFI 020314
+                        </button>
+                    </div>
+
+                    <!-- Chat Input -->
+                    <div class="p-3 border-t border-slate-200 bg-white rounded-b-2xl flex items-center gap-2">
+                        <input type="text" id="chatInput" onkeydown="if(event.key==='Enter') sendChatMessage()" placeholder="Pergunte qualquer aspecto sobre o processo ou normas contábeis..." class="flex-grow text-xs px-3 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                        <button onclick="sendChatMessage()" id="btnSendChat" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs px-4 py-2.5 rounded-xl transition flex items-center gap-1 flex-shrink-0">
+                            <span>Enviar</span> ➔
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Coluna 2: Gerador de Minutas e Ferramentas Analíticas (1 Col) -->
+                <div class="space-y-6">
+                    
+                    <!-- Gerador de Pareceres -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-lg">✨</span>
+                            <h3 class="text-sm font-bold text-slate-900">Gerador de Minuta de Auditoria</h3>
+                        </div>
+                        <p class="text-xs text-slate-500">
+                            Selecione o tipo de relatório que deseja formalizar. O Gemini IA gerará o texto em formato oficial.
+                        </p>
+
+                        <div class="space-y-2 text-xs">
+                            <label class="font-medium text-slate-700 block">Tipo de Documento:</label>
+                            <select id="docTypeSelect" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-800 focus:ring-2 focus:ring-indigo-500">
+                                <option value="parecer_executivo">Parecer de Conformidade Executivo (Macrofunção SIAFI)</option>
+                                <option value="relatorio_tcu">Resumo de Auditoria para Controle Externo (TCU/CGU)</option>
+                                <option value="nota_tributaria">Nota Técnica de Conciliação ISS + Taxa DAM</option>
+                                <option value="atestado_fiscal">Minuta de Justificativa de Regularidade Fiscal</option>
+                            </select>
+                        </div>
+
+                        <button onclick="generateAuditReport()" id="btnGenerateReport" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2">
+                            <span>⚡ Gerar Minuta com Gemini</span>
+                        </button>
+                    </div>
+
+                    <!-- Analisador Personalizado de Risco -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-lg">🔍</span>
+                            <h3 class="text-sm font-bold text-slate-900">Análise Inteligente de Cláusula ou Risco</h3>
+                        </div>
+                        <p class="text-xs text-slate-500">
+                            Cole um trecho de nota fiscal, edital ou dúvida pontual para o Gemini avaliar o risco orçamentário.
+                        </p>
+
+                        <textarea id="riskInputText" rows="3" placeholder="Ex: A empresa apresentou certidão emitida há 29 dias e a NF especifica serviços de manutenção..." class="w-full text-xs p-2.5 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+
+                        <button onclick="analyzeCustomRisk()" id="btnAnalyzeRisk" class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs py-2 px-4 rounded-xl border border-indigo-200 transition">
+                            Avaliar Risco com IA
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Modal / Display do Relatório Gerado pela IA -->
+            <div id="aiReportBox" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-md space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div class="flex items-center space-x-2">
+                        <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded">Documento Gerado via Gemini IA</span>
+                        <h3 class="text-sm font-bold text-slate-900" id="aiReportTitle">Minuta Oficial de Auditoria</h3>
+                    </div>
+                    <button onclick="copyAiReport()" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold border border-indigo-200 px-3 py-1 rounded-lg hover:bg-indigo-50 transition">
+                        📋 Copiar Texto
+                    </button>
+                </div>
+                <div id="aiReportContent" class="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap font-sans bg-slate-50 p-4 rounded-xl border border-slate-200 max-h-96 overflow-y-auto">
+                    <!-- Gerado dinamicamente -->
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- MODAL DE DETALHAMENTO DE DOCUMENTOS -->
+    <div id="docModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 relative animate-fade-in">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 font-bold text-lg w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center">
+                ×
+            </button>
+            <div class="flex items-center space-x-2">
+                <span class="text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded" id="modalResult">
+                    SEM RESTRIÇÃO
+                </span>
+                <span class="text-xs text-slate-400" id="modalSeiCode">SEI 1053343</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900" id="modalTitle">Portaria nº 733</h3>
+            
+            <div class="space-y-3 border-t border-b border-slate-100 py-3 text-xs text-slate-600">
+                <div>
+                    <strong class="text-slate-800 block">Ocorrência / Justificativa:</strong>
+                    <span id="modalJustification" class="text-slate-500">Ausente. Instrumento normativo regularmente expedido.</span>
+                </div>
+                <div>
+                    <strong class="text-slate-800 block">Detalhamento Auditado:</strong>
+                    <p id="modalObs" class="leading-relaxed text-slate-700 mt-1">
+                        Designa os gestores e fiscais para acompanhamento do contrato...
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex justify-end">
+                <button onclick="closeModal()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-medium hover:bg-slate-800 transition">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-slate-400 border-t border-slate-800 py-6 mt-12 text-xs">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
+            <p>Instituto Federal de Sergipe (IFS) — Sistema Eletrônico de Informações (SEI-IFBA/IFS)</p>
+            <p class="text-slate-500">Relatório Automático de Conformidade de Registro de Gestão • Processo nº 23060.002433/2026-38</p>
+        </div>
+    </footer>
+
+    <!-- LOGICA JAVASCRIPT VANILLA -->
+    <script>
+        // --- BASE DE DADOS DOS DOCUMENTOS E TRÂMITES SEI ---
+        const seiDocuments = [
+            {
+                id: 1,
+                title: "Portaria nº 733 (18/03/2026)",
+                code: "SEI 1053343",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Instrumento normativo regularmente expedido.",
+                obs: "A Portaria designa formalmente os gestores e fiscais para acompanhamento do Contrato nº 06/2026. O servidor Antônio Almeida dos Santos Filho está qualificado e atua validamente no feito na condição de Fiscal Técnico Setorial Titular.",
+                phase: "planejamento",
+                date: "18/03/2026"
+            },
+            {
+                id: 2,
+                title: "Medição de Serviços / Lista de Materiais",
+                code: "SEI 1053344 / 1053346",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Memória descritiva e estimativa inicial instruídas adequadamente.",
+                obs: "Apresenta o detalhamento orçamentário prévio para o Campus Glória no montante estimativo de R$ 21.000,78, discriminando custos de homem-hora de eletrotécnico e eletricista e insumos.",
+                phase: "planejamento",
+                date: "Pré-Execução"
+            },
+            {
+                id: 3,
+                title: "Nota de Empenho 2026NE000620",
+                code: "SEI 1053349 / 1054245",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Reserva orçamentária prévia emitida de forma regular.",
+                obs: "Emitida em 07/07/2026 e alterada em 09/07/2026 no valor de R$ 21.001,78, vinculada à Natureza de Despesa 339039 e UG 158134. O valor despendido (R$ 21.000,84) é suportado pelo empenho. Variação formal de cadastro SIAFI (Contrato 03/2026) não afeta validade.",
+                phase: "planejamento",
+                date: "07/07/2026"
+            },
+            {
+                id: 4,
+                title: "E-mail Comunicação (Energisa & Direção)",
+                code: "SEI 1054016",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Registro de interlocução técnica e administrativa regular.",
+                obs: "Comprova comunicação e agendamento prévio do desligamento programado de energia com a Energisa e ciência da Direção do Campus Glória. Serviços concluídos em 07/08 e 20/08/2026.",
+                phase: "execucao",
+                date: "20/08/2026"
+            },
+            {
+                id: 5,
+                title: "Documento Medição 01 FWD",
+                code: "SEI 1054022",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Planilha probatória de execução físico-financeira condizente.",
+                obs: "Aferição do período de 07/08 a 20/08/2026 no valor de R$ 21.000,84 (R$ 19.335,84 materiais + R$ 1.665,00 mão de obra). Assinado digitalmente pelo representante em 24/08/2026.",
+                phase: "execucao",
+                date: "24/08/2026"
+            },
+            {
+                id: 6,
+                title: "Relatório Fotográfico",
+                code: "SEI 1054027",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Elemento físico comprobatório da prestação dos serviços.",
+                obs: "Registros visuais de limpeza técnica, reaperto de conexões, troca de nobreak 1200VA na subestação e instalação de luminárias LED. Assinado por analistas e fiscais técnicos.",
+                phase: "execucao",
+                date: "24/08/2026"
+            },
+            {
+                id: 7,
+                title: "Certidões Regularidade Fiscal / SICAF",
+                code: "SEI 1054030 / 1054098",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Plena habilitação fiscal e trabalhista da empresa contratada.",
+                obs: "Contém CNDT, Certidão Municipal (Aracaju), Certidão Estadual (SE), CPT Federal/PGFN, CRF FGTS e SICAF emitido em 24/08/2026 vigentes na liquidação.",
+                phase: "liquidacao",
+                date: "24/08/2026"
+            },
+            {
+                id: 8,
+                title: "Nota Fiscal Eletrônica nº 2026000000060",
+                code: "SEI 1054034",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Documento hábil fiscalmente idôneo emitido em 24/08/2026.",
+                obs: "Valor bruto de R$ 21.000,84 contra CNPJ do Campus Glória. Optante Simples Nacional, discrimina materiais (R$ 19.335,84), serviços (R$ 1.665,00) e ISS a 4,45% (R$ 934,54).",
+                phase: "liquidacao",
+                date: "24/08/2026"
+            },
+            {
+                id: 9,
+                title: "Atestado de Liquidação & Despacho CEL/DIPOP",
+                code: "SEI 1054035 / 1054038",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Formalização da liquidação conforme Art. 63 da Lei 4.320/64.",
+                obs: "Assinado eletronicamente pelo Fiscal Técnico Antônio Almeida em 24/08/2026, atestando a execução integral dos serviços da NFS-e 60 e encaminhando para pagamento.",
+                phase: "liquidacao",
+                date: "24/08/2026"
+            },
+            {
+                id: 10,
+                title: "Instrumento Cobrança & Despacho GADM",
+                code: "SEI 1054249 / 1054252",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Registro no Comprasnet e impulso administrativo regular.",
+                obs: "Cadastramento do montante no Comprasnet efetuado pelo Gerente de Administração do Campus Glória solicitando autorização para apropriação e pagamento.",
+                phase: "liquidacao",
+                date: "24/08/2026"
+            },
+            {
+                id: 11,
+                title: "Despacho Autorização DG/GLO nº 1055164",
+                code: "SEI 1055164",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Autorização formal expedida pelo ordenador da unidade.",
+                obs: "Assinado eletronicamente pela Diretora Geral do Campus Glória, Jeanne de Souza e Silva, em 25/08/2026, autorizando o setor financeiro a efetuar a liquidação de R$ 21.000,84.",
+                phase: "pagamento",
+                date: "25/08/2026"
+            },
+            {
+                id: 12,
+                title: "Despacho DCF, Consulta Simples & DAM Glória",
+                code: "SEI 1055844 / 1055975 / 1055984",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Instrução contábil-tributária adequada.",
+                obs: "Dispensa de INSS por optante do Simples Nacional em manutenção. Emissão do DAM municipal no valor de R$ 944,54 (R$ 934,54 ISS + R$ 10,00 taxa expediente) vencimento 10/09/2026.",
+                phase: "liquidacao",
+                date: "25/08/2026"
+            },
+            {
+                id: 13,
+                title: "Escrituração Nota de Sistema NS 2026NS009567",
+                code: "SEI 1056666 / 1057388",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Lançamento contábil de liquidação no SIAFI em 26/08/2026.",
+                obs: "Reconhecimento do passivo bruto de R$ 21.000,84 na NE 2026NE000620. Despacho 1057388 fundamenta o abatimento dos R$ 10,00 da taxa no valor fornecedor mantendo a despesa bruta exata.",
+                phase: "liquidacao",
+                date: "26/08/2026"
+            },
+            {
+                id: 14,
+                title: "Despacho CGF & Autorização Reitoria GR",
+                code: "SEI 1057914 / 1058024 / 1058578",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Trâmite regimental de autorização do pagamento final.",
+                obs: "Autorização proferida em 27/08/2026 pelo Reitor Substituto, José Osman dos Santos, permitindo a liberação financeira por parte da CGF e SEFIN.",
+                phase: "pagamento",
+                date: "27/08/2026"
+            },
+            {
+                id: 15,
+                title: "Ordens Bancárias (OB 4613 & OB 4614)",
+                code: "SEI 1060472 / 1060473 / 1060480",
+                result: "SEM RESTRIÇÃO",
+                justification: "Ausente. Quitação financeira processada com exata correspondência.",
+                obs: "Emitidas em 31/08/2026. OB 4613 paga R$ 20.056,30 via PIX à FWD. OB 4614 recolhe R$ 944,54 ao Município de N. Sra. da Glória. Encaminhado à conformidade de gestão em 01/09/2026.",
+                phase: "pagamento",
+                date: "31/08/2026"
+            }
+        ];
+
+        // --- SISTEMA DE NAVEGAÇÃO DE ABAS ---
+        function switchTab(tabId) {
+            // Oculta todas as seções
+            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            
+            // Reseta estilo dos botões
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('border-emerald-600', 'text-emerald-600');
+                btn.classList.add('border-transparent', 'text-slate-500');
+            });
+
+            // Exibe a seção selecionada
+            document.getElementById(`sec-${tabId}`).classList.remove('hidden');
+
+            // Destaca botão ativo
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            activeBtn.classList.remove('border-transparent', 'text-slate-500');
+            activeBtn.classList.add('border-emerald-600', 'text-emerald-600');
+
+            // Renderiza gráficos se a aba selecionada for Conciliação
+            if(tabId === 'conciliacao') {
+                initCharts();
+            }
+        }
+
+        // --- RENDERIZAÇÃO DA LINHA DO TEMPO ---
+        function renderTimeline(items) {
+            const container = document.getElementById('timelineContainer');
+            container.innerHTML = '';
+
+            items.forEach((item, index) => {
+                const stepEl = document.createElement('div');
+                stepEl.className = 'relative flex items-start space-x-4 group';
+
+                let badgeColor = 'bg-slate-900 text-white';
+                if(item.phase === 'planejamento') badgeColor = 'bg-indigo-600 text-white';
+                if(item.phase === 'execucao') badgeColor = 'bg-blue-600 text-white';
+                if(item.phase === 'liquidacao') badgeColor = 'bg-amber-600 text-white';
+                if(item.phase === 'pagamento') badgeColor = 'bg-emerald-600 text-white';
+
+                stepEl.innerHTML = `
+                    <div class="hidden md:block w-28 text-right text-xs font-semibold text-slate-400 pt-1 flex-shrink-0">
+                        ${item.date}
+                    </div>
+                    <div class="w-6 h-6 rounded-full bg-white border-2 border-slate-300 group-hover:border-emerald-500 flex items-center justify-center text-[10px] font-bold text-slate-600 z-10 -ml-[13px] flex-shrink-0 transition">
+                        ${index + 1}
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex-grow hover:shadow-md transition">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                            <h4 class="text-sm font-bold text-slate-900">${item.title}</h4>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded ${badgeColor}">${item.code}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">${item.obs}</p>
+                        <div class="mt-2 text-[11px] text-slate-400 md:hidden">Data: ${item.date}</div>
+                    </div>
+                `;
+                container.appendChild(stepEl);
+            });
+        }
+
+        function filterTimeline(phase) {
+            // Atualiza botões de filtro
+            document.querySelectorAll('.tl-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-900', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-600');
+            });
+            event.target.classList.remove('bg-slate-100', 'text-slate-600');
+            event.target.classList.add('bg-slate-900', 'text-white');
+
+            if(phase === 'all') {
+                renderTimeline(seiDocuments);
+            } else {
+                const filtered = seiDocuments.filter(d => d.phase === phase);
+                renderTimeline(filtered);
+            }
+        }
+
+        // --- RENDERIZAÇÃO DA TABELA DE DOCUMENTOS ---
+        function renderDocsTable(docs) {
+            const tbody = document.getElementById('docsTableBody');
+            tbody.innerHTML = '';
+
+            docs.forEach(doc => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition cursor-pointer';
+                tr.onclick = () => openModal(doc);
+
+                tr.innerHTML = `
+                    <td class="p-3.5 font-medium text-slate-900">${doc.title}</td>
+                    <td class="p-3.5 font-mono text-slate-500">${doc.code}</td>
+                    <td class="p-3.5">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                            ${doc.result}
+                        </span>
+                    </td>
+                    <td class="p-3.5 text-slate-600 max-w-xs truncate" title="${doc.obs}">${doc.obs}</td>
+                    <td class="p-3.5 text-center">
+                        <button class="text-indigo-600 hover:text-indigo-900 font-semibold text-xs">
+                            Ver Detalhes
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function filterDocs() {
+            const query = document.getElementById('docSearchInput').value.toLowerCase();
+            const filtered = seiDocuments.filter(d => 
+                d.title.toLowerCase().includes(query) ||
+                d.code.toLowerCase().includes(query) ||
+                d.obs.toLowerCase().includes(query)
+            );
+            renderDocsTable(filtered);
+        }
+
+        // --- CONTROLE DE MODAL ---
+        function openModal(doc) {
+            document.getElementById('modalTitle').innerText = doc.title;
+            document.getElementById('modalSeiCode').innerText = doc.code;
+            document.getElementById('modalResult').innerText = doc.result;
+            document.getElementById('modalJustification').innerText = doc.justification;
+            document.getElementById('modalObs').innerText = doc.obs;
+
+            document.getElementById('docModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('docModal').classList.add('hidden');
+        }
+
+        // --- INICIALIZAÇÃO DE GRÁFICOS (CHART.JS) ---
+        let chartNfseInit = null;
+        let chartFluxoInit = null;
+
+        function initCharts() {
+            if (chartNfseInit) return; // Evita re-inicialização duplicada
+
+            // Gráfico 1: Composicao NFS-e (Donut Chart)
+            const ctxNfse = document.getElementById('chartNfseComposicao').getContext('2d');
+            chartNfseInit = new Chart(ctxNfse, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Fornecimento de Materiais', 'Mão de Obra Técnica'],
+                    datasets: [{
+                        data: [19335.84, 1665.00],
+                        backgroundColor: ['#0f172a', '#10b981'],
+                        hoverOffset: 6,
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 11, family: 'sans-serif' },
+                                boxWidth: 12
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let val = context.raw.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                                    return ` ${context.label}: ${val}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gráfico 2: Fluxo Financeiro (Bar Chart)
+            const ctxFluxo = document.getElementById('chartFluxoFinanceiro').getContext('2d');
+            chartFluxoInit = new Chart(ctxFluxo, {
+                type: 'bar',
+                data: {
+                    labels: ['Empenho Prévio', 'NFS-e Bruta', 'Pago à FWD', 'ISS + Taxa DAM'],
+                    datasets: [{
+                        label: 'Valor em R$',
+                        data: [21001.78, 21000.84, 20056.30, 944.54],
+                        backgroundColor: ['#64748b', '#3b82f6', '#10b981', '#f59e0b'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let val = context.raw.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                                    return ` Valor: ${val}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + value.toLocaleString('pt-BR');
+                                },
+                                font: { size: 10 }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: { size: 10 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- EVENTO INICIAL DE CARREGAMENTO DO DOM ---
+        document.addEventListener("DOMContentLoaded", () => {
+            renderTimeline(seiDocuments);
+            renderDocsTable(seiDocuments);
+        });
+    </script>
+</body>
+</html>
+        // --- INTEGRAÇÃO COM GEMINI API ---
+        const GEMINI_API_KEY = ""; // Injetado automaticamente pelo ambiente de execução
+        const GEMINI_MODEL = "gemini-3-flash-preview";
+
+        // Contexto do Processo SEI 23060.002433/2026-38 fornecido como instrução do sistema
+        const SEI_SYSTEM_PROMPT = `Você é um Auditor Sênior de Controle Interno da União e especialista em Auditoria do Sistema Eletrônico de Informações (SEI), SIAFI, Macrofunção SIAFI 020314 e legislação financeira e tributária aplicada ao Instituto Federal de Sergipe (IFS Campus Glória).
+
+Dados do Processo Auditado (Use estritamente estas informações como verdade do processo):
+- Processo SEI nº: 23060.002433/2026-38.
+- Objeto: Serviços comuns de engenharia de manutenção corretiva e preventiva, postos de medição e redes elétricas no Campus Glória (Contrato nº 06/2026).
+- Empresa Contratada: FWD INSTALAÇÕES LTDA (CNPJ optante pelo Simples Nacional).
+- Valor Bruto da NFS-e nº 60: R$ 21.000,84 (Materiais: R$ 19.335,84 [92,1%]; Mão de Obra: R$ 1.665,00 [7,9%]).
+- Empenho: Nota de Empenho 2026NE000620 no valor de R$ 21.001,78 (Saldo residual orçamentário mantido: R$ 0,94).
+- Retenção Tributária ISS: Alíquota de 4,45% sobre a mão de obra/serviços = R$ 934,54.
+- Inclusão da Taxa de Expediente DAM: A Prefeitura de N. Sra. da Glória incluiu taxa de R$ 10,00 no DAM (Guia total R$ 944,54).
+- Solução Aprovada (Despacho SEI 1057388): A taxa de R$ 10,00 foi descontada do pagamento líquido devido à FWD (R$ 20.056,30) e repassada via OB 4614 ao município (R$ 944,54). A despesa pública total do IFS permaneceu idêntica em R$ 21.000,84, sem dano ao erário.
+- Retenção INSS: Dispensada formalmente conforme Despacho DCF 1055844 por se tratar de empresa do Simples Nacional em manutenção comum.
+- Pagamentos Efetuados: OB 2026OB004613 (R$ 20.056,30 via PIX à FWD) e OB 2026OB004614 (R$ 944,54 ao Município de Glória) em 31/08/2026.
+- Parecer Final de Conformidade: Aprovado SEM RESTRIÇÃO em 01/09/2026.
+
+Responda sempre em português do Brasil com rigor técnico, clareza, tom institucional e fundamentação precisa.`;
+
+        // Função Genérica com Exponential Backoff para chamada da Gemini API
+        async function callGeminiAPI(userQuery, customSystemInstruction = SEI_SYSTEM_PROMPT) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: {
+                    parts: [{ text: customSystemInstruction }]
+                }
+            };
+
+            let delay = 1000;
+            const maxRetries = 3;
+
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.status === 429 || response.status >= 500) {
+                        if (i === maxRetries - 1) throw new Error(`Status de erro HTTP: ${response.status}`);
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                        continue;
+                    }
+
+                    const data = await response.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("Estrutura de resposta inválida da API Gemini.");
+                    return text;
+
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // --- CHATBOT DE AUDITORIA ---
+        async function sendChatMessage() {
+            const inputEl = document.getElementById('chatInput');
+            const query = inputEl.value.trim();
+            if (!query) return;
+
+            const chatContainer = document.getElementById('chatMessages');
+
+            // Renderiza mensagem do usuário
+            const userMsgEl = document.createElement('div');
+            userMsgEl.className = 'flex items-start justify-end space-x-3';
+            userMsgEl.innerHTML = `
+                <div class="bg-slate-900 text-white p-3 rounded-2xl rounded-tr-none max-w-[85%] leading-relaxed">
+                    ${escapeHtml(query)}
+                </div>
+                <div class="w-7 h-7 rounded-full bg-slate-700 text-white flex items-center justify-center font-bold text-[10px] flex-shrink-0">
+                    Você
+                </div>
+            `;
+            chatContainer.appendChild(userMsgEl);
+            inputEl.value = '';
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            // Renderiza estado Carregando
+            const loadingId = 'loading-' + Date.now();
+            const loadingEl = document.createElement('div');
+            loadingEl.id = loadingId;
+            loadingEl.className = 'flex items-start space-x-3';
+            loadingEl.innerHTML = `
+                <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                    IA
+                </div>
+                <div class="bg-indigo-50 border border-indigo-100 p-3 rounded-2xl rounded-tl-none text-indigo-900 text-xs italic flex items-center gap-2">
+                    <span class="inline-block w-2 h-2 bg-indigo-600 rounded-full animate-ping"></span>
+                    Analisando instrução do processo via Gemini...
+                </div>
+            `;
+            chatContainer.appendChild(loadingEl);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            document.getElementById('btnSendChat').disabled = true;
+
+            try {
+                const answer = await callGeminiAPI(query);
+                document.getElementById(loadingId).remove();
+
+                const aiMsgEl = document.createElement('div');
+                aiMsgEl.className = 'flex items-start space-x-3';
+                aiMsgEl.innerHTML = `
+                    <div class="w-7 h-7 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs flex-shrink-0 shadow">
+                        IA
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-100 p-3.5 rounded-2xl rounded-tl-none text-indigo-950 max-w-[85%] leading-relaxed space-y-2">
+                        ${formatMarkdownText(answer)}
+                    </div>
+                `;
+                chatContainer.appendChild(aiMsgEl);
+            } catch (err) {
+                document.getElementById(loadingId).remove();
+                const errEl = document.createElement('div');
+                errEl.className = 'flex items-start space-x-3';
+                errEl.innerHTML = `
+                    <div class="w-7 h-7 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                        !
+                    </div>
+                    <div class="bg-red-50 border border-red-200 p-3 rounded-2xl text-red-800 text-xs">
+                        Não foi possível consultar o modelo Gemini. Verifique a conexão.
+                    </div>
+                `;
+                chatContainer.appendChild(errEl);
+            } finally {
+                document.getElementById('btnSendChat').disabled = false;
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+        }
+
+        function askQuickQuestion(text) {
+            document.getElementById('chatInput').value = text;
+            sendChatMessage();
+        }
+
+        function clearChat() {
+            document.getElementById('chatMessages').innerHTML = `
+                <div class="flex items-start space-x-3">
+                    <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                        IA
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-100 p-3 rounded-2xl rounded-tl-none text-indigo-950 max-w-[85%] leading-relaxed">
+                        Conversa reiniciada. Em que posso colaborar na verificação do Processo SEI?
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- GERADOR DE RELATÓRIO DE AUDITORIA ---
+        async function generateAuditReport() {
+            const selectEl = document.getElementById('docTypeSelect');
+            const docType = selectEl.value;
+            const btn = document.getElementById('btnGenerateReport');
+            const reportBox = document.getElementById('aiReportBox');
+            const reportContent = document.getElementById('aiReportContent');
+            const reportTitle = document.getElementById('aiReportTitle');
+
+            btn.disabled = true;
+            btn.innerHTML = `<span>⏳ Gerando com Gemini IA...</span>`;
+            reportBox.classList.remove('hidden');
+            reportContent.innerText = "Sintetizando e fundamentando minuta jurídica com base nos autos do SEI...";
+
+            let prompt = "";
+            if (docType === 'parecer_executivo') {
+                reportTitle.innerText = "Parecer de Conformidade de Registro de Gestão (Macrofunção SIAFI 020314)";
+                prompt = "Elabore um Parecer de Conformidade de Registro de Gestão completo e formal com base no Processo SEI 23060.002433/2026-38. Inclua: 1. Identificação do Objeto e Partes; 2. Análise da Liquidação Físico-Financeira; 3. Demonstração da Retenção do ISS e Taxa DAM; 4. Conclusão atestando aprovação Sem Restrição.";
+            } else if (docType === 'relatorio_tcu') {
+                reportTitle.innerText = "Relatório Sintético de Auditoria para Controle Externo (TCU/CGU)";
+                prompt = "Gere um Relatório de Gestão e Auditabilidade para apresentação a órgãos de Controle Externo (TCU e CGU) referente ao Contrato 06/2026 e Processo SEI 23060.002433/2026-38, destacando a conformidade legal, liquidação e ausência de dano ao erário.";
+            } else if (docType === 'nota_tributaria') {
+                reportTitle.innerText = "Nota Técnica Contábil: Conciliação Tributária ISS e Taxa DAM";
+                prompt = "Redija uma Nota Técnica da Dívida e Contabilidade analisando a solução aplicada ao boleto DAM de N. Sra. da Glória (R$ 944,54), demonstrando o raciocínio contábil que compensou os R$ 10,00 no repasse líquido à contratada FWD e manteve a liquidação em R$ 21.000,84.";
+            } else {
+                reportTitle.innerText = "Minuta de Justificativa de Habilitação e Regularidade Fiscal";
+                prompt = "Redija uma minuta de ateste da regularidade fiscal da contratada FWD INSTALAÇÕES LTDA com base nas certidões do SICAF, CNDT e isenção de INSS pelo Simples Nacional constantes no processo SEI.";
+            }
+
+            try {
+                const reportText = await callGeminiAPI(prompt);
+                reportContent.innerText = reportText;
+            } catch (err) {
+                reportContent.innerText = "Erro ao gerar o documento via Gemini API: " + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>⚡ Gerar Minuta com Gemini</span>`;
+            }
+        }
+
+        // --- AVALIAÇÃO DE RISCO PERSONALIZADA ---
+        async function analyzeCustomRisk() {
+            const textInput = document.getElementById('riskInputText').value.trim();
+            if(!textInput) {
+                alert("Por favor, digite ou cole um trecho ou situação para ser analisada.");
+                return;
+            }
+
+            const btn = document.getElementById('btnAnalyzeRisk');
+            const reportBox = document.getElementById('aiReportBox');
+            const reportContent = document.getElementById('aiReportContent');
+            const reportTitle = document.getElementById('aiReportTitle');
+
+            btn.disabled = true;
+            btn.innerText = "Avaliando Risco com IA...";
+            reportBox.classList.remove('hidden');
+            reportTitle.innerText = "Resultado da Análise de Risco & Conformidade";
+            reportContent.innerText = "Avaliando trecho fornecido comparativamente às regras do SEI e SIAFI...";
+
+            const prompt = `Analise o seguinte trecho ou dúvida do auditor e identifique se há inconformidade, risco tributário ou orçamentário frente às leis públicas brasileiras e ao processo SEI 23060.002433/2026-38: "${textInput}"`;
+
+            try {
+                const res = await callGeminiAPI(prompt);
+                reportContent.innerText = res;
+            } catch (err) {
+                reportContent.innerText = "Erro na análise: " + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Avaliar Risco com IA";
+            }
+        }
+
+        // Utilitários de Formatação
+        function copyAiReport() {
+            const text = document.getElementById('aiReportContent').innerText;
+            document.execCommand('copy');
+            alert("Texto da minuta copiado para a área de transferência!");
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function formatMarkdownText(text) {
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br/>');
+        }
+    </script>
+</body>
+</html>
