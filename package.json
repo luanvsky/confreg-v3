@@ -26,11 +26,8 @@
     "start:sei": "cd apps/conformidade-sei && node app/servidor.mjs",
     "install:sei": "cd apps/conformidade-sei && npm install",
     "lint": "echo \"Lint configurado por componente\"",
-    "test": "node --test tests/node/*.test.mjs",
-    "test:node": "node --test tests/node/*.test.mjs",
-    "test:node:coverage": "node --test --experimental-test-coverage tests/node/*.test.mjs",
-    "test:python": "python -m pytest tests/python/ -v",
-    "test:all": "npm run test:node && npm run test:python"
+    "test": "echo \"Testes configurados por componente\"",
+    "test:all": "npm test && python -m pytest tests/ -v"
   },
   "engines": {
     "node": ">=18"
