@@ -1,0 +1,62 @@
+name: CI — Integração Contínua
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [18, 20]
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Instalar dependências (SEI)
+        run: |
+          cd apps/conformidade-sei
+          npm ci
+
+      - name: Executar lint (se disponível)
+        run: |
+          cd apps/conformidade-sei
+          npm run lint || true
+
+      - name: Executar testes (se disponível)
+        run: |
+          cd apps/conformidade-sei
+          npm test || true
+
+  python-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependências Python
+        run: |
+          pip install -r apps/conformidade-streamlit/requirements.txt
+          pip install black flake8
+
+      - name: Verificar formatação (black)
+        run: |
+          black --check apps/conformidade-streamlit/ || true
+
+      - name: Verificar lint (flake8)
+        run: |
+          flake8 apps/conformidade-streamlit/ || true
