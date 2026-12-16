@@ -2,7 +2,6 @@ import express from "express";
 import path from "path";
 import fs from "fs";
 import { GoogleGenAI, Type } from "@google/genai";
-import { PDFParse } from "pdf-parse";
 import { buildSeiCompiledAnalysis } from "./src/utils/seiModelHelper.js";
 import { ProcessAuditResult, SiafiDocumentAudit, ProcessDocumentDetail, ProcessEvidence } from "./src/types.js";
 
@@ -795,6 +794,9 @@ app.post(["/api/analyze-process-pdf", "/analyze-process-pdf"], async (req, res) 
     if (cleanBase64) {
       try {
         const pdfBuffer = Buffer.from(cleanBase64, "base64");
+        // Import tardio: pdf-parse/pdfjs exige DOMMatrix e quebra o carregamento
+        // da função serverless inteira se importado no topo do módulo.
+        const { PDFParse } = await import("pdf-parse");
         const parser = new PDFParse({ data: pdfBuffer });
         const parsedResult = await parser.getText();
         const pdfText = parsedResult?.text || "";
