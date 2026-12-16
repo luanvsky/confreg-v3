@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { extrairTextoPdf } from '../utils/extrairTextoPdf';
 import { 
   FileUp, 
   Sparkles, 
@@ -390,12 +391,29 @@ export function ProcessPdfAnalyzer({
         ? customModelInput.trim()
         : selectedModel;
 
+      // PDF grande: extrai o texto no navegador e envia só o texto
+      // (o base64 estoura o limite de ~4,5 MB da Vercel).
+      let textoExtraido = '';
+      if (file && file.size > 2.5 * 1024 * 1024) {
+        setAnalysisStep('Extraindo o texto do PDF no seu navegador (arquivo grande)...');
+        try {
+          const r = await extrairTextoPdf(file);
+          textoExtraido = r.texto;
+        } catch (e) {
+          console.warn('Falha na extração local do PDF:', e);
+        }
+        if (!textoExtraido.trim()) {
+          clearInterval(interval);
+          throw new Error('Não consegui extrair texto deste PDF no navegador (pode ser PDF só de imagens/escaneado). Tente anexar as páginas principais ou cole o texto das peças.');
+        }
+      }
+
       const response = await fetch('/api/analyze-process-pdf', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          pdfBase64: fileBase64 || undefined,
-          textContent: pastedText.trim() || undefined,
+          pdfBase64: textoExtraido ? undefined : (fileBase64 || undefined),
+          textContent: textoExtraido || pastedText.trim() || undefined,
           fileName: file?.name || (pastedText.trim() ? 'processo_texto_colado.txt' : 'processo.pdf'),
           docTypeHint: docTypeHint === 'auto' ? undefined : docTypeHint,
           conformistaHint: conformista || undefined,
@@ -417,7 +435,7 @@ export function ProcessPdfAnalyzer({
         console.warn('Resposta não-JSON recebida da API de auditoria:', responseText.slice(0, 300));
         let friendlyError = 'Falha na resposta do servidor.';
         if (response.status === 413 || responseText.includes('413') || responseText.toLowerCase().includes('too large') || responseText.toLowerCase().includes('payload')) {
-          friendlyError = 'O arquivo PDF é muito extenso para envio de uma só vez (limite de tráfego excedido). Tente anexar as páginas principais do processo (termo de ateste, nota fiscal e regularidade fiscal).';
+          friendlyError = 'O envio excedeu o limite da plataforma. Se o PDF for escaneado (só imagens), anexe as páginas principais (termo de ateste, nota fiscal e regularidade fiscal) ou cole o texto das peças.';
         } else if (response.status === 504 || responseText.includes('504') || responseText.toLowerCase().includes('time-out')) {
           friendlyError = 'Tempo limite de processamento esgotado pelo servidor (Timeout). O documento pode conter muitas páginas ou a rede está instável.';
         } else if (response.status === 502 || response.status === 503 || responseText.includes('warmup') || responseText.includes('502') || responseText.includes('503')) {
