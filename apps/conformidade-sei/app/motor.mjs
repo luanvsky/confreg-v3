@@ -19,7 +19,8 @@
    para o PAPEL que ele cumpre no fluxo de pagamento. */
 const PAPEIS = [
   { papel: 'empenho',         re: /nota\s+de\s+empenho|^NE\b|\bempenho\b/i,                              exige: false },
-  { papel: 'documento_habil', re: /planilha|rela[cç][aã]o\s+de\s+pagamento|nota\s+fiscal|fatura|recibo|\bRMA\b|\bRMB\b|folha\s+de\s+pagamento/i, exige: true },
+  { papel: 'pesquisa_precos', re: /estimativa\s+de\s+pre[cç]os|pesquisa\s+de\s+pre[cç]os|mapa\s+comparativo|cota[cç][aã]o/i, exige: false },
+  { papel: 'documento_habil', re: /planilha\s+de\s+pagamento|rela[cç][aã]o\s+de\s+pagamento|nota\s+fiscal|fatura|recibo|\bRMA\b|\bRMB\b|folha\s+de\s+pagamento/i, exige: true },
   { papel: 'liquidacao',      re: /escritura|nota\s+de\s+sistema|nota\s+de\s+lan[cç]amento|^NS\b|^NL\b/i, exige: false },
   { papel: 'pagamento',       re: /ordem\s+banc[aá]ria|^OB\b|comprovante\s+de\s+pagamento|extrato/i,      exige: false },
   { papel: 'retencao',        re: /\bDARF\b|^DF\b|guia\s+de\s+recolhimento|\bGPS\b|\bGRU\b/i,             exige: false },
@@ -189,10 +190,18 @@ function conferirValores (docs) {
   const pagamento = docs.filter((d) => d.papel === 'pagamento' && d.referencia !== null)
 
   if (papelDoHabil.length) {
-    const base = papelDoHabil[0]
+    // Preferência: nota fiscal/fatura/recibo são o hábil típico; planilha e
+    // relação só viram base quando não há documento fiscal com valor.
+    const base = papelDoHabil.find((d) => /nota\s+fiscal|fatura|recibo/i.test(d.tipo || '')) || papelDoHabil[0]
+    const retencoes = docs.filter((d) => d.papel === 'retencao' && d.referencia !== null)
+    const totalRetencoes = retencoes.reduce((acc, d) => acc + d.referencia, 0)
     for (const outro of [...liquidacao, ...pagamento]) {
       if (outro.referencia === null) continue
-      const bate = Math.abs(outro.referencia - base.referencia) < 0.005
+      // Pagamento líquido + deduções (DARF/GRU/GPS) = valor do hábil:
+      // diferença explicada por retenção não é divergência.
+      const bate = Math.abs(outro.referencia - base.referencia) < 0.005 ||
+        (outro.papel === 'pagamento' && totalRetencoes > 0 &&
+         Math.abs(outro.referencia + totalRetencoes - base.referencia) < 0.005)
       /* Se algum dos lados foi ESTIMADO (documento sem linha de total/valor e
          com vários números), a divergência não é conclusiva: vira observação,
          não restrição. Foi o erro do app tratar estimativa como certeza. */
