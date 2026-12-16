@@ -5,7 +5,7 @@
 // Ao atualizar manual ou macrofunção, incremente a versão e revise os trechos.
 
 export const BASE_NORMATIVA = {
-  versao: "2026.1",
+  versao: "2026.2",
   vigenciaConfirmadaEm: "2026-12-16",
   fontes: [
     "Manual de Procedimentos para a Conformidade de Registro de Gestão do IFS 2026, aprovado pela Portaria IFS nº 1.633/2026",
@@ -46,7 +46,7 @@ export const BASE_NORMATIVA = {
       titulo: "Códigos de ocorrência",
       citacao: "Macrofunção, itens 3.1.1 e 3.3.9.1, p. 2 e 4",
       texto:
-        "Os códigos de ocorrência a serem utilizados quando do registro de conformidade 'com ocorrência' constam cadastrados no módulo de Ocorrência de Conformidade, acessado por meio do SIAFI-Web. O conformista poderá atribuir mais de um código de ocorrência no registro da conformidade. Os códigos internos 001–012 deste aplicativo são vocabulário de pré-análise e devem ser conferidos com o rol oficial vigente no ato do registro.",
+        "Os códigos de ocorrência a serem utilizados quando do registro de conformidade 'com ocorrência' constam cadastrados no módulo de Ocorrência de Conformidade, acessado por meio do SIAFI-Web. O conformista poderá atribuir mais de um código de ocorrência no registro da conformidade. A tabela vigente tem apenas 3 códigos: 001 - Documentação Suporte Inadequada (documentação que não comprova de forma fidedigna os atos e fatos, por erro material, erro formal ou inconsistência entre SIAFI e documentação); 002 - Documentação Suporte Inexistente (inexistência de documentação suporte necessária e suficiente); 003 - Registros Efetuados Sem Autorização. Use somente esses 3 códigos, sem inventar outros.",
     },
     {
       id: "nao-e-restricao",

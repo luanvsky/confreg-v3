@@ -152,7 +152,7 @@ export const ConfrontoCalculadoraTributaria: React.FC<ConfrontoCalculadoraProps>
 
   // Check if restriction 005 is already registered in the audit
   const has005Already = useMemo(() => {
-    return (auditResult.restricoesDetectadas || []).some(r => r.codigo.startsWith('005'));
+    return (auditResult.restricoesDetectadas || []).some(r => r.codigo.startsWith('001'));
   }, [auditResult.restricoesDetectadas]);
 
   // Strict application of restriction 005
@@ -162,7 +162,7 @@ export const ConfrontoCalculadoraTributaria: React.FC<ConfrontoCalculadoraProps>
     const retProcesso = processValores.retencoes.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
 
     const newRestriction: ProcessRestriction = {
-      codigo: "005 - Divergência de Valores/Cálculos Tributários ou Retenções (IN 1234/12)",
+      codigo: "001 - Documentação Suporte Inadequada",
       titulo: `Divergência de Cálculo Tributário na Fonte: R$ ${diffAbs}`,
       descricao: `Identificada divergência matemática e tributária entre as retenções exigidas por lei (IN RFB nº 1.234/2012 e legislação correlata) e os valores constantes do processo. Valor de retenção devido por lei: R$ ${retDevida} (Alíquota ${selectedRule.total}%). Valor informado/retido no processo: R$ ${retProcesso}. Divergência: R$ ${diffAbs}. Infração ao Art. 2º da IN RFB nº 1.234/2012 e Art. 63 da Lei nº 4.320/1964.`,
       severidade: confrontation.diffRetencao > 0 ? "Impeditiva" : "Grave",
@@ -198,7 +198,7 @@ export const ConfrontoCalculadoraTributaria: React.FC<ConfrontoCalculadoraProps>
       });
     }
 
-    setAppliedRestrictionFeedback(`Restrição 005 aplicada com rigor normativo! Status do processo atualizado para COM OCORRÊNCIA.`);
+    setAppliedRestrictionFeedback(`Ocorrência 001 aplicada com rigor normativo! Status do processo atualizado para COM OCORRÊNCIA.`);
     setTimeout(() => setAppliedRestrictionFeedback(null), 5000);
   };
 
@@ -398,7 +398,7 @@ Parecer Técnico: ${confrontation.justificativa}`;
                     DIVERGÊNCIA TRIBUTÁRIA IDENTIFICADA
                   </span>
                   <span className="text-[10px] font-bold text-red-800 dark:text-red-300">
-                    Rigor Normativo Exigido: Restrição 005
+                    Rigor Normativo Exigido: Ocorrência 001
                   </span>
                 </div>
                 <h4 className="text-sm sm:text-base font-black uppercase tracking-tight text-red-900 dark:text-red-200">
@@ -421,11 +421,11 @@ Parecer Técnico: ${confrontation.justificativa}`;
                 className="px-4 py-2.5 bg-red-600 hover:bg-red-700 active:scale-95 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-md flex items-center gap-2"
               >
                 <ShieldAlert className="w-4 h-4" />
-                {has005Already ? 'Atualizar Restrição 005' : 'Aplicar Restrição 005 (COM OCORRÊNCIA)'}
+                {has005Already ? 'Atualizar Ocorrência 001' : 'Aplicar Ocorrência 001 (COM OCORRÊNCIA)'}
               </button>
               {has005Already && (
                 <span className="text-[10px] font-bold text-red-700 dark:text-red-400">
-                  ✓ Restrição 005 ativa no parecer
+                  ✓ Ocorrência 001 ativa no parecer
                 </span>
               )}
             </div>
@@ -629,7 +629,7 @@ Parecer Técnico: ${confrontation.justificativa}`;
                 <td className="p-3.5 text-right font-sans">
                   {confrontation.hasDivergence ? (
                     <span className="px-2.5 py-1 bg-red-600 text-white rounded text-[9px] font-black uppercase tracking-wider">
-                      Restrição 005
+                      Ocorrência 001
                     </span>
                   ) : (
                     <span className="px-2.5 py-1 bg-emerald-600 text-white rounded text-[9px] font-black uppercase tracking-wider">
@@ -680,7 +680,7 @@ Parecer Técnico: ${confrontation.justificativa}`;
           <p className="leading-relaxed">
             • <strong>IN RFB nº 1.234/2012 (Arts. 2º, 3º e 6º):</strong> É compulsória a retenção de tributos federais no ato de liquidação/pagamento pelos órgãos e autarquias federais, sob pena de responsabilidade funcional e tributária do agente liquidante.<br />
             • <strong>Lei nº 4.320/1964 (Art. 63):</strong> A liquidação consiste na verificação do direito adquirido pelo credor, mediante títulos e documentos comprobatórios, com apuração exata da quantia a pagar.<br />
-            • <strong>Macrofunção SIAFI 020314 (Conformidade dos Registros de Gestão):</strong> Havendo qualquer divergência de cálculo ou recolhimento a menor na fonte, o Conformista deve emitir registro <strong>COM OCORRÊNCIA</strong> e aplicar a Restrição 005.
+            • <strong>Macrofunção SIAFI 020314 (Conformidade dos Registros de Gestão):</strong> Havendo qualquer divergência de cálculo ou recolhimento a menor na fonte, o Conformista deve emitir registro <strong>COM OCORRÊNCIA</strong> e aplicar a Ocorrência 001.
           </p>
         </div>
       </div>

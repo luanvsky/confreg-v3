@@ -524,22 +524,13 @@ export const TAX_RULES: TaxRule[] = [
   { id: "17033", label: "Locação de Mão de Obra", ir: 4.80, csll: 1.00, cofins: 3.00, pis: 0.65, total: 9.45, darf: "6190", ddf: "17033" }
 ];
 
-// Códigos internos de ocorrência do aplicativo (001-012). O registro no SIAFI
-// usa o rol oficial de restrições da Macrofunção 020314/ATUCONF: ao registrar,
-// confira a correspondência do código interno com o código oficial vigente.
+// Tabela de Ocorrências de Conformidade da Macrofunção SIAFI 020314
+// (item 3.1.1; módulo de Ocorrência de Conformidade do SIAFI-Web/CONOCOR).
+// São apenas 3 códigos oficiais de ocorrência.
 export const RESTRICOES = [
   "001 - Documentação Suporte Inadequada",
   "002 - Documentação Suporte Inexistente",
-  "003 - Registro não Espelha o Ato/Fato de Gestão",
-  "004 - Ausência de Ateste/Recebimento na Nota Fiscal/Fatura",
-  "005 - Divergência de Valores/Cálculos Tributários ou Retenções (IN 1234/12)",
-  "006 - Ausência de Regularidade Fiscal/Trabalhista (SICAF/CND/FGTS)",
-  "007 - Descumprimento de Prazo ou Vigência Contratual",
-  "008 - Ausência de Autorização/Despacho do Ordenador de Despesa",
-  "009 - Favorecido ou Dados Bancários Divergentes",
-  "010 - Classificação Orçamentária/Natureza de Despesa Incorreta",
-  "011 - Ausência de Nota de Empenho Vinculada Regular",
-  "012 - Inobservância da Ordem Cronológica de Pagamento"
+  "003 - Registros Efetuados Sem Autorização"
 ];
 
 export interface ProcessRestriction {

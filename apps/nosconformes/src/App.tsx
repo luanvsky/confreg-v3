@@ -131,7 +131,7 @@ Examinada a documentação fiscal e a liquidação da despesa relativa ao Proces
 Em estrita aplicação das normas tributárias da Instrução Normativa RFB nº 1.234/2012 (Art. 2º e Anexo I - DARF ${selectedRule.darf}) e do código tributário municipal, a retenção legal compulsória na fonte totaliza R$ ${totalRetencoesDevidas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (Retenção Federal: R$ ${federalTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} [IR R$ ${irValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, CSLL R$ ${csllValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, COFINS R$ ${cofinsValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, PIS R$ ${pisValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}] e ISSQN/Previdência: R$ ${(issValue + inssNormalValue).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}).
 Entretanto, o montante destacado e retido no processo/documento é de apenas R$ ${valorRetencaoProcesso.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, configurando DIVERGÊNCIA ${diferencaRetencao > 0 ? 'A MENOR (SUB-RETENÇÃO)' : 'A MAIOR'} NO VALOR DE R$ ${Math.abs(diferencaRetencao).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.
 Conforme prescreve o Art. 63 da Lei nº 4.320/1964 e a Portaria IFS nº 1.633/2026 (Macrofunção SIAFI 020314), a liquidação e o pagamento da despesa pública dependem da exata dedução dos tributos legais exigíveis. A não retenção enseja responsabilização funcional solidária do conformista perante os órgãos de controle.
-CONCLUSÃO RIGOROSA: Registra-se a RESTRIÇÃO IMPEDITIVA "005 - Divergência de Valores/Cálculos Tributários ou Retenções (IN 1234/12)", classificando o ato como COM OCORRÊNCIA, restando suspenso o ateste de regularidade até a retificação da nota fiscal ou retenção complementar em folha de liquidação.`
+CONCLUSÃO RIGOROSA: Registra-se a RESTRIÇÃO IMPEDITIVA "001 - Documentação Suporte Inadequada", classificando o ato como COM OCORRÊNCIA, restando suspenso o ateste de regularidade até a retificação da nota fiscal ou retenção complementar em folha de liquidação.`
     : `PARECER DE CONFORMIDADE TRIBUTÁRIA E CONTÁBIL:
 Examinada a documentação fiscal e a liquidação do Processo ${processoRef} (${numeroDocRef}), confirma-se a conformidade integral dos cálculos. A retenção legalmente devida de R$ ${totalRetencoesDevidas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (IN RFB nº 1.234/2012 - DARF ${selectedRule.darf}) corresponde com exatidão ao montante retido nos autos de R$ ${valorRetencaoProcesso.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (Divergência: R$ 0,00). O procedimento atende ao Art. 63 da Lei nº 4.320/1964 e à Macrofunção SIAFI 020314. Resultado: SEM OCORRÊNCIA.`;
 
@@ -148,7 +148,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
         numeroDoc: numeroDocRef,
         tipoDoc: tipoDocRef,
         resultado: temDivergencia ? 'COM OCORRÊNCIA' : 'SEM OCORRÊNCIA',
-        restricoes: temDivergencia ? ['005 - Divergência de Valores'] : [],
+        restricoes: temDivergencia ? ['001 - Documentação Suporte Inadequada'] : [],
         observacao: parecerTecnicoRigido
       });
     }
@@ -170,7 +170,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
               </span>
             </h2>
             <p className="text-xs text-black/50 dark:text-white/50">
-              Auditoria de retenções na fonte, confronto com o processo administrativo e aplicação rigorosa da Restrição 005.
+              Auditoria de retenções na fonte, confronto com o processo administrativo e aplicação rigorosa da Ocorrência 001.
             </p>
           </div>
         </div>
@@ -184,7 +184,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
             title="Preencher com caso real de divergência na retenção de tributos federais"
           >
             <ShieldAlert className="w-3.5 h-3.5" />
-            Exemplo com Divergência (Restrição 005)
+            Exemplo com Divergência (Ocorrência 001)
           </button>
           <button
             type="button"
@@ -540,7 +540,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
                     </span>
                     <h4 className={`text-base font-black ${temDivergencia ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
                       {temDivergencia 
-                        ? 'COM OCORRÊNCIA — RESTRIÇÃO 005 IMPEDITIVA' 
+                        ? 'COM OCORRÊNCIA — OCORRÊNCIA 001 IMPEDITIVA' 
                         : 'SEM OCORRÊNCIA — CÁLCULOS REGULARES'}
                     </h4>
                   </div>
@@ -551,7 +551,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
                     ? 'bg-red-600 text-white shadow-sm' 
                     : 'bg-emerald-600 text-white'
                 }`}>
-                  {temDivergencia ? 'Restrição 005 Aplicável' : 'Conforme a Lei'}
+                  {temDivergencia ? 'Ocorrência 001 Aplicável' : 'Conforme a Lei'}
                 </span>
               </div>
 
@@ -623,7 +623,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
                     className="flex-1 min-w-[240px] px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow-lg shadow-red-600/20 flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                   >
                     <ShieldAlert className="w-4 h-4" />
-                    <span>Aplicar Restrição 005 no Formulário e Iniciar Registro</span>
+                    <span>Aplicar Ocorrência 001 no Formulário e Iniciar Registro</span>
                     <ArrowRight className="w-4 h-4 ml-1" />
                   </button>
                 ) : (
@@ -648,7 +648,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
                   Fundamentação Legal Vinculante
                 </p>
                 <p className="text-xs text-black/60 dark:text-white/60 leading-relaxed">
-                  Conforme a <b>IN RFB nº 1.234/2012</b>, o <b>Art. 63 da Lei nº 4.320/1964</b> e a <b>Portaria IFS nº 1.633/2026</b> (Macrofunção SIAFI 020314), havendo divergência tributária superior a centavos na liquidação da despesa, é dever funcional apor a <b>Restrição 005</b> com resultado <b>COM OCORRÊNCIA</b>.
+                  Conforme a <b>IN RFB nº 1.234/2012</b>, o <b>Art. 63 da Lei nº 4.320/1964</b> e a <b>Portaria IFS nº 1.633/2026</b> (Macrofunção SIAFI 020314), havendo divergência tributária superior a centavos na liquidação da despesa, é dever funcional apor a <b>Ocorrência 001</b> com resultado <b>COM OCORRÊNCIA</b>.
                 </p>
               </div>
             </div>

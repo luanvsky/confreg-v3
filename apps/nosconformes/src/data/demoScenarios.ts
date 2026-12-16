@@ -378,7 +378,7 @@ export const DEMO_DIVERGENCIA_CALCULO: ProcessAuditResult = {
   resultado: "COM OCORRÊNCIA",
   restricoesDetectadas: [
     {
-      codigo: "005 - Divergência de Valores/Cálculos Tributários ou Retenções (IN 1234/12)",
+      codigo: "001 - Documentação Suporte Inadequada",
       titulo: "Retenção Tributária a Menor na Nota Fiscal (Divergência de R$ 4.125,00)",
       descricao: "Na NF-e nº 2.890, o prestador destacou indevidamente retenção de apenas R$ 600,00 (alíquota 1,2%), omitindo a retenção integral compulsória exigida de órgãos públicos federais de 9,45% (R$ 4.725,00: IRRF R$ 2.400,00, CSLL R$ 500,00, COFINS R$ 1.500,00 e PIS/PASEP R$ 325,00). Violação expressa ao Art. 2º da IN RFB nº 1.234/2012 e ao Art. 63 da Lei nº 4.320/1964. O pagamento com retenção a menor acarreta responsabilidade funcional do gestor.",
       severidade: "Impeditiva",
@@ -420,7 +420,7 @@ export const DEMO_DIVERGENCIA_CALCULO: ProcessAuditResult = {
     diferencaLiquido: -4125.00,
     statusConfronto: "DIVERGENCIA_DETECTADA",
     justificativaNormativa: "Divergência Tributária Grave Identificada: Pela IN RFB nº 1.234/2012, o montante legal devido para serviços de TI é de R$ 4.725,00 (alíquota ampla de 9,45%). Na NF-e do processo foi retido apenas R$ 600,00 (1,2%), gerando uma retenção a menor de R$ 4.125,00 aos cofres federais.",
-    restricaoAplicada: "005 - Divergência de Valores/Cálculos Tributários ou Retenções (IN 1234/12)"
+    restricaoAplicada: "001 - Documentação Suporte Inadequada"
   },
   evidenciasEncontradas: [
     {
@@ -442,11 +442,11 @@ export const DEMO_DIVERGENCIA_CALCULO: ProcessAuditResult = {
       valorOuConteudo: "R$ 4.725,00 (Alíquota 9,45%: IR 4,8%, CSLL 1,0%, COFINS 3,0%, PIS 0,65%)",
       documentoOrigem: "Confronto da Calculadora Contábil e IN RFB 1.234/2012",
       categoria: "Valores",
-      impactoNoParecer: "Motivação imperiosa da Restrição 005 e vedação de emissão de Conformidade Regular sem o ajuste tributário."
+      impactoNoParecer: "Motivação imperiosa da Ocorrência 001 e vedação de emissão de Conformidade Regular sem o ajuste tributário."
     }
   ],
-  parecerConclusivo: "Examinada a documentação que instrui o presente processo, identifica-se DIVERGÊNCIA TRIBUTÁRIA GRAVE: o fornecedor emitiu a NF-e nº 2.890 com retenção federal destacada a menor (apenas R$ 600,00 correspondente a 1,2% de IRRF), quando a legislação federal (IN RFB nº 1.234/2012, Código 17099) exige a retenção integral de 9,45% (R$ 4.725,00) abrangendo IR, CSLL, COFINS e PIS. Nos termos da Macrofunção SIAFI 020314, da Lei nº 4.320/64 (Art. 63) e da Portaria IFS nº 1.633/2026, impõe-se a aplicação rigorosa da RESTRIÇÃO 005 - Divergência de Valores/Cálculos Tributários ou Retenções (IN 1234/12), com classificação de conformidade COM OCORRÊNCIA até que a liquidação no SIAFI efetue a retenção compulsória dos R$ 4.125,00 pendentes.",
-  sugestaoConformista: "Registrar no SIAFI a Conformidade Diária COM OCORRÊNCIA (Restrição 005 - Impeditiva) e reter os tributos devidos via Nota de Sistema.",
+  parecerConclusivo: "Examinada a documentação que instrui o presente processo, identifica-se DIVERGÊNCIA TRIBUTÁRIA GRAVE: o fornecedor emitiu a NF-e nº 2.890 com retenção federal destacada a menor (apenas R$ 600,00 correspondente a 1,2% de IRRF), quando a legislação federal (IN RFB nº 1.234/2012, Código 17099) exige a retenção integral de 9,45% (R$ 4.725,00) abrangendo IR, CSLL, COFINS e PIS. Nos termos da Macrofunção SIAFI 020314, da Lei nº 4.320/64 (Art. 63) e da Portaria IFS nº 1.633/2026, impõe-se a aplicação rigorosa da RESTRIÇÃO 001 - Documentação Suporte Inadequada, com classificação de conformidade COM OCORRÊNCIA até que a liquidação no SIAFI efetue a retenção compulsória dos R$ 4.125,00 pendentes.",
+  sugestaoConformista: "Registrar no SIAFI a Conformidade Diária COM OCORRÊNCIA (Ocorrência 001 - Impeditiva) e reter os tributos devidos via Nota de Sistema.",
   confiancaAnalise: "Motor Especialista Normativo IFS (Auditado Rigoroso)"
 };
 

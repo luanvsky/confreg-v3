@@ -632,7 +632,7 @@ export function ProcessPdfAnalyzer({
         resultado: 'COM OCORRÊNCIA',
         restricoesDetectadas: [
           {
-            codigo: '004 - Ausência de Ateste/Recebimento na Nota Fiscal/Fatura',
+            codigo: '002 - Documentação Suporte Inexistente',
             titulo: 'Ateste Definitivo Inexistente na Nota Fiscal',
             descricao: 'A NF-e 10.458 não possui a assinatura digital ou carimbo formal do fiscal técnico/setor competente atestando a execução integral dos serviços de limpeza referentes ao mês.',
             severidade: 'Impeditiva',
@@ -640,7 +640,7 @@ export function ProcessPdfAnalyzer({
             acaoRecomendada: 'Encaminhar o processo ao fiscal titular do contrato para emissão do Termo de Recebimento Definitivo e ateste formal no SEI antes da liquidação.'
           },
           {
-            codigo: '006 - Ausência de Regularidade Fiscal/Trabalhista (SICAF/CND/FGTS)',
+            codigo: '001 - Documentação Suporte Inadequada',
             titulo: 'Certidão de Regularidade do FGTS (CRF) Vencida',
             descricao: 'A Certidão de Regularidade do FGTS apresentada no processo expirou em 28/02/2026, sendo anterior à data de liquidação da despesa.',
             severidade: 'Grave',
@@ -883,7 +883,7 @@ export function ProcessPdfAnalyzer({
   const handleApplyConfrontoRestriction = (restriction: ProcessRestriction) => {
     if (!auditResult) return;
     
-    const existingIndex = auditResult.restricoesDetectadas.findIndex(r => r.codigo.startsWith('005'));
+    const existingIndex = auditResult.restricoesDetectadas.findIndex(r => r.codigo.startsWith('001'));
     let updatedRestricoes = [...auditResult.restricoesDetectadas];
     if (existingIndex >= 0) {
       updatedRestricoes[existingIndex] = restriction;
@@ -912,8 +912,8 @@ export function ProcessPdfAnalyzer({
     }
 
     let updatedParecer = auditResult.parecerConclusivo;
-    if (!updatedParecer.includes('Restrição 005')) {
-      updatedParecer += ` [RIGOR NORMATIVO APLICADO]: Identificada divergência em retenções tributárias na fonte conforme a IN RFB nº 1.234/2012 e Lei nº 4.320/64. Aplicada formalmente a Restrição 005 (${restriction.titulo}). Parecer conclusivo alterado para COM OCORRÊNCIA.`;
+    if (!updatedParecer.includes('Ocorrência 001')) {
+      updatedParecer += ` [RIGOR NORMATIVO APLICADO]: Identificada divergência em retenções tributárias na fonte conforme a IN RFB nº 1.234/2012 e Lei nº 4.320/64. Aplicada formalmente a Ocorrência 001 (${restriction.titulo}). Parecer conclusivo alterado para COM OCORRÊNCIA.`;
     }
 
     const updatedAudit: ProcessAuditResult = {
@@ -922,7 +922,7 @@ export function ProcessPdfAnalyzer({
       restricoesDetectadas: updatedRestricoes,
       checklistAvaliado: updatedChecklist,
       parecerConclusivo: updatedParecer,
-      sugestaoConformista: 'Registrar no SIAFI a Conformidade dos Registros de Gestão COM OCORRÊNCIA (Restrição 005 - Impeditiva) até que a Unidade Gestora efetue a retenção fiscal devida.'
+      sugestaoConformista: 'Registrar no SIAFI a Conformidade dos Registros de Gestão COM OCORRÊNCIA (Ocorrência 001 - Impeditiva) até que a Unidade Gestora efetue a retenção fiscal devida.'
     };
 
     setAuditResult(updatedAudit);

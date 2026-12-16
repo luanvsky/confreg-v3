@@ -1390,7 +1390,10 @@ app.post(["/api/analyses", "/analyses"], async (req, res) => {
   }
   if (body.resultado === "COM OCORRÊNCIA") {
     if (!Array.isArray(body.restricoes) || body.restricoes.length === 0)
-      return res.status(422).json({ error: "COM OCORRÊNCIA exige ao menos um código de restrição." });
+      return res.status(422).json({ error: "COM OCORRÊNCIA exige ao menos um código de ocorrência." });
+    // Macrofunção 020314, item 3.1.1: tabela com apenas 3 códigos (001, 002, 003).
+    if (body.restricoes.some((r: unknown) => !/^00[123] - /.test(String(r))))
+      return res.status(422).json({ error: "Código de ocorrência fora da tabela da Macrofunção 020314 (001, 002, 003)." });
     if (!String(body.observacao || "").trim())
       return res.status(422).json({ error: "COM OCORRÊNCIA exige descrição da ocorrência." });
   }
