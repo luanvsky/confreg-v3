@@ -696,6 +696,7 @@ export interface ProcessAuditResult {
   modeloRespostaSei?: string;
   parecerTecnicoEstruturado?: ParecerTecnicoConformista;
   parecerConclusivo: string;
+  baseNormativaVersao?: string;
   verificacaoPosIA?: {
     resumo: string;
     itens: { campo: string; valor: string; localizadoNoTexto: boolean }[];

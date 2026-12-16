@@ -4,6 +4,7 @@ import fs from "fs";
 import { GoogleGenAI, Type } from "@google/genai";
 import { buildSeiCompiledAnalysis } from "./src/utils/seiModelHelper.js";
 import { ProcessAuditResult, SiafiDocumentAudit, ProcessDocumentDetail, ProcessEvidence } from "./src/types.js";
+import { BASE_NORMATIVA, baseNormativaParaPrompt } from "./src/normas/base-normativa.js";
 
 // Fase 0 (contenção): em produção, URL e chave de IA vindas do navegador são
 // ignoradas — só valem as variáveis do servidor e o endpoint oficial.
@@ -45,6 +46,7 @@ function verificarAuditPosIA(audit: any, extractedText: string) {
   add("valorBruto", fmt(audit?.valores?.valorBruto));
   add("valorLiquido", fmt(audit?.valores?.valorLiquido));
   const naoLocalizados = itens.filter(i => !i.localizadoNoTexto);
+  audit.baseNormativaVersao = BASE_NORMATIVA.versao;
   audit.verificacaoPosIA = {
     itens,
     resumo: itens.length === 0
@@ -880,6 +882,8 @@ app.post(["/api/analyze-process-pdf", "/analyze-process-pdf"], async (req, res) 
 
     const prompt = `Você é um Analista de Conformidade de Registro de Gestão atuando na verificação de processos no Sistema Eletrônico de Informações (SEI), em conformidade com a Macrofunção SIAFI 020314.
 
+${baseNormativaParaPrompt()}
+
 OBJETIVO:
 Analisar a instrução processual do processo em aberto no SEI, cruzando os documentos hábeis/comprobatórios com os registros contábeis/financeiros gerados para validar a execução orçamentária e financeira.
 
@@ -1430,6 +1434,10 @@ app.get(["/api/analyses", "/analyses"], (req, res) => {
 });
 
 // Health check endpoint
+app.get(["/api/normas", "/normas"], (req, res) => {
+  res.json(BASE_NORMATIVA);
+});
+
 app.get(["/api/health", "/health"], (req, res) => {
   res.json({ 
     status: "ok", 
