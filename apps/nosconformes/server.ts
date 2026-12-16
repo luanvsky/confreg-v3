@@ -5,6 +5,19 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { buildSeiCompiledAnalysis } from "./src/utils/seiModelHelper.js";
 import { ProcessAuditResult, SiafiDocumentAudit, ProcessDocumentDetail, ProcessEvidence } from "./src/types.js";
 
+// Fase 0 (contenção): em produção, URL e chave de IA vindas do navegador são
+// ignoradas — só valem as variáveis do servidor e o endpoint oficial.
+// Para uso local controlado, defina ALLOW_CLIENT_AI_CONFIG=true no servidor.
+const ALLOW_CLIENT_AI_CONFIG = process.env.ALLOW_CLIENT_AI_CONFIG === "true";
+function resolveAiConfig(body: any): { baseUrl: string; apiKey: string } {
+  const envBase = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").trim().replace(/\/$/, "");
+  const envKey = (process.env.DEEPSEEK_API_KEY || "").trim();
+  if (!ALLOW_CLIENT_AI_CONFIG) return { baseUrl: envBase, apiKey: envKey };
+  const clientBase = typeof body?.baseUrl === "string" ? body.baseUrl.trim().replace(/\/$/, "") : "";
+  const clientKey = typeof body?.apiKey === "string" ? body.apiKey.trim() : "";
+  return { baseUrl: clientBase || envBase, apiKey: clientKey || envKey };
+}
+
 // ============================================================================
 // MOTOR ESPECIALISTA DE REGRAS NORMATIVAS IFS (AUDITORIA BASEADA ESTRITAMENTE NO DOCUMENTO ANEXO)
 // ============================================================================
@@ -408,8 +421,8 @@ function runExpertRuleAudit(
 export const app = express();
 
 // Suporte a arquivos PDF em base64 com limite expandido
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ limit: "50mb", extended: true }));
+app.use(express.json({ limit: "15mb" }));
+app.use(express.urlencoded({ limit: "15mb", extended: true }));
 
 const DATA_FILE = process.env.VERCEL
   ? path.join("/tmp", "analyses.json")
@@ -494,10 +507,7 @@ app.get(["/api/llm-providers", "/llm-providers"], async (_req, res) => {
 app.all(["/api/deepseek/models", "/api/models", "/deepseek-models"], async (req, res) => {
   try {
     const body = (req.method === "POST" ? req.body : req.query) || {};
-    const rawBaseUrl = (body.baseUrl || process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").trim().replace(/\/$/, "");
-    const rawApiKey = (body.apiKey !== undefined && body.apiKey !== null && body.apiKey !== "" 
-      ? body.apiKey 
-      : (process.env.DEEPSEEK_API_KEY || "")).trim();
+    const { baseUrl: rawBaseUrl, apiKey: rawApiKey } = resolveAiConfig(body);
 
     const envModels = (process.env.DEEPSEEK_MODELS || "")
       .split(",")
@@ -599,10 +609,7 @@ app.all(["/api/deepseek/ping", "/api/deepseek/status", "/api/test-deepseek-conne
   const startTime = Date.now();
   try {
     const body = (req.method === "POST" ? req.body : req.query) || {};
-    const rawBaseUrl = (body.baseUrl || process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").trim().replace(/\/$/, "");
-    const rawApiKey = (body.apiKey !== undefined && body.apiKey !== null && body.apiKey !== "" 
-      ? body.apiKey 
-      : (process.env.DEEPSEEK_API_KEY || "")).trim();
+    const { baseUrl: rawBaseUrl, apiKey: rawApiKey } = resolveAiConfig(body);
     const modelToTest = (body.modelToTest || "deepseek-chat").trim();
 
     if (!rawBaseUrl) {
@@ -1100,10 +1107,7 @@ Para cada documento relevante da árvore do processo:
 
     // Se o usuário selecionou o DeepSeek / Custom Harness como motor
     if (provider === "deepseek" || (selectedModel && selectedModel.toLowerCase().startsWith("deepseek"))) {
-      const deepseekBaseUrl = (baseUrl || process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").trim().replace(/\/$/, "");
-      const deepseekApiKey = (customApiKey !== undefined && customApiKey !== null && customApiKey !== "" 
-        ? customApiKey 
-        : (process.env.DEEPSEEK_API_KEY || "")).trim();
+      const { baseUrl: deepseekBaseUrl, apiKey: deepseekApiKey } = resolveAiConfig({ baseUrl, apiKey: customApiKey });
       const targetModel = selectedModel || "deepseek-chat";
 
       const chatEndpoint = deepseekBaseUrl.endsWith("/v1")

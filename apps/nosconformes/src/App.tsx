@@ -858,6 +858,11 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F5F5F5] dark:bg-[#0C0D0E] text-[#141414] dark:text-white font-sans transition-colors duration-200">
+      {/* Fase 0: aviso de demonstração */}
+      <div className="bg-amber-400 text-black text-center px-4 py-2 text-xs sm:text-sm font-bold">
+        AMBIENTE DE DEMONSTRAÇÃO — não insira dados reais de processos, servidores ou documentos.
+        Os resultados são pré-análise/minuta e devem ser conferidos no processo e no manual vigente antes de qualquer registro.
+      </div>
       {/* Header */}
       <header className="sticky top-0 z-50 bg-[#141414] text-white p-4 sm:p-5 shadow-lg">
         <div className="max-w-[1400px] mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
@@ -869,16 +874,9 @@ export default function App() {
             </div>
           </div>
           <div className="flex items-center gap-3 flex-wrap justify-center sm:justify-end">
-            <a 
-              href="https://ais-pre-rxxw4xraqndg73w5bkb6jj-213322120758.us-east1.run.app" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="hidden md:flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all text-white/70"
-            >
-              <ExternalLink className="w-3 h-3 text-[#00FF00]" /> Link Externo
-            </a>
 
-            {/* Botão de Acesso ao Painel Global de Configuração de IA (DeepSeek & Modelos) */}
+            {/* Configuração de IA pelo navegador: só em desenvolvimento (Fase 0) */}
+            {import.meta.env.DEV && (
             <button
               type="button"
               onClick={() => setIsGlobalConfigOpen(true)}
@@ -888,6 +886,7 @@ export default function App() {
               <Settings className="w-3.5 h-3.5 text-blue-400" />
               <span>Configurações de IA</span>
             </button>
+            )}
 
             {/* Seletor de Tema Light / Dark Mode */}
             <div className="flex items-center bg-white/10 p-0.5 rounded-full border border-white/10">
@@ -1491,14 +1490,6 @@ export default function App() {
       <footer className="max-w-5xl mx-auto p-12 text-center space-y-6">
         <div className="flex flex-col items-center gap-4">
           <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-black/20 dark:text-white/30">Link de Acesso Direto</p>
-          <a 
-            href="https://ais-pre-rxxw4xraqndg73w5bkb6jj-213322120758.us-east1.run.app" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="text-xs font-mono text-black/40 dark:text-white/50 hover:text-[#00FF00] dark:hover:text-[#00FF00] transition-colors border-b border-black/5 dark:border-white/10 pb-1"
-          >
-            ais-pre-rxxw4xraqndg73w5bkb6jj...run.app
-          </a>
         </div>
         <p className="text-xs uppercase tracking-[0.3em] text-black/30 dark:text-white/40">
           Baseado no Manual de Procedimentos para a Conformidade de Registro de Gestão 2026 (Portaria IFS nº 1.633/2026)

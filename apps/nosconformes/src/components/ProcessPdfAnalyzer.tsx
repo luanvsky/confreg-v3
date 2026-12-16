@@ -875,7 +875,7 @@ export function ProcessPdfAnalyzer({
         ],
         parecerConclusivo: 'Examinada a documentação que instrui o presente processo, constata-se a integral regularidade fiscal, orçamentária e financeira dos atos praticados. A liquidação encontra-se amparada em empenho prévio idôneo, a entrega dos materiais foi formalmente atestada pela comissão competente, os tributos foram apurados nos exatos termos da IN RFB nº 1.234/2012 e o fornecedor encontra-se com situação regular no SICAF. Processo em estrita consonância com a Macrofunção SIAFI 020314 e o Manual de Conformidade de Registro de Gestão do IFS.',
         sugestaoConformista: 'Registrar a Conformidade Diária SEM OCORRÊNCIA no SIAFI.',
-        confiancaAnalise: 'Alta (99%)'
+        confiancaAnalise: 'Simulação — dados fictícios'
       });
     }
   };
@@ -1639,7 +1639,7 @@ export function ProcessPdfAnalyzer({
             {/* Quick Demo Preloads (available always) */}
             <div className="p-3 bg-gray-50 dark:bg-[#1a1c1e] rounded-xl border border-black/5 dark:border-white/10 space-y-2">
               <span className="text-[9px] uppercase font-black text-black/50 dark:text-white/50 tracking-widest block">
-                Processos Prontos para Simulação:
+                Processos de simulação (dados fictícios, apenas para demonstração):
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                 <button
