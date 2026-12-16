@@ -1,6 +1,8 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
+import crypto from "crypto";
+import { neon } from "@neondatabase/serverless";
 import { GoogleGenAI, Type } from "@google/genai";
 import { buildSeiCompiledAnalysis } from "./src/utils/seiModelHelper.js";
 import { ProcessAuditResult, SiafiDocumentAudit, ProcessDocumentDetail, ProcessEvidence } from "./src/types.js";
@@ -460,6 +462,61 @@ export const app = express();
 // Suporte a arquivos PDF em base64 com limite expandido
 app.use(express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ limit: "15mb", extended: true }));
+
+
+// Fase 2: login por senha única (APP_PASSWORD no servidor) + sessão assinada.
+// Sem APP_PASSWORD definida, o acesso segue como demonstração (banner na tela);
+// ao definir a variável na Vercel, todas as rotas /api (exceto health/login)
+// passam a exigir sessão. Banco: DATABASE_URL (Postgres/Neon) quando definida;
+// sem ela, histórico continua efêmero em arquivo.
+const APP_PASSWORD = process.env.APP_PASSWORD || "";
+const SESSION_SECRET = process.env.SESSION_SECRET || APP_PASSWORD;
+function sessionToken(): string {
+  return crypto.createHmac("sha256", SESSION_SECRET).update("nosconformes-session-v1").digest("hex");
+}
+function isAuthed(req: express.Request): boolean {
+  if (!APP_PASSWORD) return true;
+  const cookie = String(req.headers.cookie || "");
+  const m = cookie.match(/(?:^|;\s*)nc_session=([a-f0-9]+)/);
+  if (!m) return false;
+  const expected = Buffer.from(sessionToken());
+  const got = Buffer.from(m[1]);
+  return got.length === expected.length && crypto.timingSafeEqual(got, expected);
+}
+const sql = process.env.DATABASE_URL ? neon(process.env.DATABASE_URL) : null;
+let tableReady: Promise<void> | null = null;
+function ensureTable(): Promise<void> {
+  if (!sql) return Promise.resolve();
+  if (!tableReady) tableReady = (async () => {
+    await sql`CREATE TABLE IF NOT EXISTS analyses (id TEXT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), processo TEXT, resultado TEXT, payload JSONB NOT NULL)`;
+  })();
+  return tableReady;
+}
+
+
+app.get(["/api/auth/status", "/auth/status"], (req, res) => {
+  res.json({ authRequired: Boolean(APP_PASSWORD), authenticated: isAuthed(req), database: Boolean(sql) });
+});
+app.post(["/api/auth/login", "/auth/login"], (req, res) => {
+  if (!APP_PASSWORD) return res.json({ success: true, authRequired: false });
+  const given = Buffer.from(String(req.body?.password || ""));
+  const expected = Buffer.from(APP_PASSWORD);
+  const ok = given.length === expected.length && crypto.timingSafeEqual(given, expected);
+  if (!ok) return res.status(401).json({ error: "Senha incorreta." });
+  res.setHeader("Set-Cookie", `nc_session=${sessionToken()}; HttpOnly; Path=/; Max-Age=${60*60*24*30}; SameSite=Lax${process.env.VERCEL ? "; Secure" : ""}`);
+  res.json({ success: true });
+});
+app.post(["/api/auth/logout", "/auth/logout"], (_req, res) => {
+  res.setHeader("Set-Cookie", "nc_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax");
+  res.json({ success: true });
+});
+app.use((req, res, next) => {
+  const p = req.path;
+  const open = p.endsWith("/health") || p.includes("/auth/");
+  if ((p.startsWith("/api/") || p === "/analyses") && !open && !isAuthed(req))
+    return res.status(401).json({ error: "Login necessário." });
+  next();
+});
 
 const DATA_FILE = process.env.VERCEL
   ? path.join("/tmp", "analyses.json")
@@ -1413,6 +1470,12 @@ app.post(["/api/analyses", "/analyses"], async (req, res) => {
   } catch (saveErr) {
     console.warn("Aviso ao salvar analyses.json localmente:", saveErr);
   }
+  if (sql) {
+    try {
+      await ensureTable();
+      await sql`INSERT INTO analyses (id, processo, resultado, payload) VALUES (${newAnalysis.id}, ${newAnalysis.processo || null}, ${newAnalysis.resultado || null}, ${JSON.stringify(newAnalysis)}::jsonb) ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`;
+    } catch (dbErr) { console.error("Erro ao salvar no banco:", dbErr); }
+  }
 
   // ENVIO PARA O EXCEL (Power Automate) se configurado
   const webhookUrl = process.env.EXCEL_WEBHOOK_URL;
@@ -1443,7 +1506,14 @@ app.post(["/api/analyses", "/analyses"], async (req, res) => {
 });
 
 // Endpoint para listar análises
-app.get(["/api/analyses", "/analyses"], (req, res) => {
+app.get(["/api/analyses", "/analyses"], async (req, res) => {
+  if (sql) {
+    try {
+      await ensureTable();
+      const rows = await sql`SELECT payload FROM analyses ORDER BY created_at ASC`;
+      return res.json(rows.map((r: any) => r.payload));
+    } catch (dbErr) { console.error("Erro ao ler do banco:", dbErr); }
+  }
   try {
     if (fs.existsSync(DATA_FILE)) {
       const data = JSON.parse(fs.readFileSync(DATA_FILE, "utf-8"));
@@ -1477,7 +1547,7 @@ app.get(["/api/normas", "/normas"], (req, res) => {
 app.get(["/api/health", "/health"], (req, res) => {
   res.json({ 
     status: "ok", 
-    platform: process.env.VERCEL ? "vercel" : "cloud-run",
+    platform: process.env.VERCEL ? "vercel" : "cloud-run", authRequired: Boolean(APP_PASSWORD), database: Boolean(sql),
     timestamp: new Date().toISOString() 
   });
 });
