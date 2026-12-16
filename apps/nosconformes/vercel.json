@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "functions": {
+    "api/*.ts": {
+      "maxDuration": 60,
+      "memory": 1024
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
+    }
+  ],
+  "ignoreCommand": "git -C ../.. diff --quiet HEAD^ HEAD -- apps/nosconformes"
+}

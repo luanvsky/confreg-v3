@@ -23,7 +23,8 @@ Este repositório reúne, em um único lugar, todo o ecossistema CONFREG:
 |---|---|---|
 | **Conformidade SEI** | `apps/conformidade-sei/` | Pré-análise de processos SEI, extração determinística de valores, servidor local e função serverless Vercel. |
 | **Conformidade Streamlit** | `apps/conformidade-streamlit/` | Aplicativo Python/Streamlit para análise de conformidade. |
-| **Conformidade Web** | `apps/conformidade-web/` | Frontend web (documentação de uso). |
+| **NosConformes (web)** | `apps/nosconformes/` | Aplicativo web de pré-análise de conformidade publicado em https://nosconformes.vercel.app/ (checklist, análise de PDF, calculadora de retenções, parecer/minuta e histórico). Incorporado em 16/12/2026 do antigo repositório `luanvsky/GoogleAI`, com histórico preservado. |
+| **Conformidade Web (documentação)** | `apps/conformidade-web/` | Documentação de uso e domínio da aplicação web. |
 | **Dashboard Power BI** | `dashboard/` | Painéis analíticos (.pbix) para acompanhamento da conformidade. |
 | **Dataset** | `dataset/` | Planilhas e imagens de referência (SIAFI / Tesouro Gerencial). |
 | **Documentação** | `docs/` | Arquitetura, governança de dados, metodologia, modelo de dados, normas e manuais. |
@@ -37,6 +38,7 @@ Este repositório reúne, em um único lugar, todo o ecossistema CONFREG:
 O projeto segue uma arquitetura em camadas, separando preocupações de extração, análise, governança e apresentação:
 
 ```
+apps/nosconformes/          Aplicativo web publicado na Vercel (React + Vite + funções em api/)
 apps/conformidade-sei/      Camada de extração e pré-análise (Node.js)
 apps/conformidade-streamlit/ Camada de análise interativa (Python + Streamlit)
 dashboard/                  Camada de apresentação (Power BI)
@@ -71,7 +73,17 @@ git clone https://github.com/luanvsky/confreg-v3.git
 cd confreg-v3
 ```
 
-### 2. Conformidade SEI (Node.js)
+### 2. NosConformes (aplicativo web)
+
+```bash
+cd apps/nosconformes
+npm install
+npm run dev
+```
+
+Publicado em https://nosconformes.vercel.app/ — o projeto `nosconformes` na Vercel aponta para este repositório com pasta raiz `apps/nosconformes`; push na branch `main` publica automaticamente quando o aplicativo muda.
+
+### 3. Conformidade SEI (Node.js)
 
 ```bash
 cd apps/conformidade-sei
@@ -81,14 +93,14 @@ node app/servidor.mjs          # → http://127.0.0.1:8100
 
 Acesse a interface em `http://127.0.0.1:8100` e envie os documentos do processo SEI para receber o pré-parecer de conformidade.
 
-### 3. Extração via CLI
+### 4. Extração via CLI
 
 ```bash
 node scripts/extrair-processo.mjs <arquivo.pdf | pasta> --saida <pasta>
 node scripts/triagem.mjs <pasta-downloads> --saida <pasta>
 ```
 
-### 4. Conformidade Streamlit (Python)
+### 5. Conformidade Streamlit (Python)
 
 ```bash
 cd apps/conformidade-streamlit
@@ -96,7 +108,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-### 5. Dashboard Power BI
+### 6. Dashboard Power BI
 
 Abra qualquer arquivo `.pbix` em `dashboard/pbix/` com o Power BI Desktop. As versões mais recentes são `cgconfreg_v8.4.pbix` e `impconfreg_csv_v4.pbix`.
 

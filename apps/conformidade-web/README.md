@@ -2,7 +2,7 @@
 
 Aplicação web para análise, cálculo de retenções e gestão da conformidade de documentos fiscais no **Instituto Federal de Sergipe**. Baseada no **Manual de Procedimentos para a Conformidade de Registro de Gestão — IFS** e na **Instrução Normativa RFB nº 1.234/2012**.
 
-> **Escopo neste repositório.** Este diretório contém **apenas a documentação** da aplicação. O código-fonte é mantido em repositório próprio e não está versionado aqui. A documentação é preservada por descrever a extensão do domínio tratado pelo projeto — os tipos de documento, as alíquotas aplicáveis e o roteiro de análise —, informação relevante para a evolução do modelo de dados do Data Warehouse.
+> **Escopo neste repositório.** Este diretório contém a **documentação** da aplicação. Desde 16/12/2026 o código-fonte está versionado neste mesmo repositório, em [`../nosconformes/`](../nosconformes/), incorporado do antigo repositório `luanvsky/GoogleAI` com histórico preservado e publicado em https://nosconformes.vercel.app/. A documentação é preservada por descrever a extensão do domínio tratado pelo projeto — os tipos de documento, as alíquotas aplicáveis e o roteiro de análise —, informação relevante para a evolução do modelo de dados do Data Warehouse.
 
 ---
 
@@ -22,7 +22,7 @@ Aplicação web para análise, cálculo de retenções e gestão da conformidade
 
 ## Demonstração
 
-**Aplicação publicada:** <https://ais-pre-rxxw4xraqndg73w5bkb6jj-213322120758.us-east1.run.app/>
+**Aplicação publicada:** <https://nosconformes.vercel.app/>
 
 A versão publicada é de demonstração e opera com dados fictícios de teste. **Não insira dados reais** de processos, servidores ou documentos.
 
@@ -106,14 +106,13 @@ Padronizar e agilizar a análise de conformidade de registros de gestão no IFS.
 
 ## Execução local
 
-O código-fonte não está neste repositório. Quando disponível localmente, o fluxo é:
+O código-fonte está em [`../nosconformes/`](../nosconformes/). O fluxo local é:
 
 ```bash
+cd apps/nosconformes
 npm install
 npm run dev
 ```
-
-A aplicação fica acessível em `http://localhost:5173`.
 
 ---
 

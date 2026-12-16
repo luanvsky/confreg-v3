@@ -1,0 +1,8 @@
+{
+  "name": "Conformidade IFS",
+  "description": "Sistema de Conformidade de Registro de Gestão (IFS) com checklist normativo e análise de processos em PDF via IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
