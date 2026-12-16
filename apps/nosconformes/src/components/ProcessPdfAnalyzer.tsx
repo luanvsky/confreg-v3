@@ -992,22 +992,16 @@ export function ProcessPdfAnalyzer({
       <div className="bg-[#141414] text-white p-5 sm:p-6 rounded-2xl shadow-lg border border-white/10 relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
           <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="px-2.5 py-0.5 bg-[#00FF00]/20 text-[#00FF00] border border-[#00FF00]/30 rounded-full text-[9px] font-black tracking-widest uppercase">
-                Conformidade SIAFI • Macrofunção 020314
-              </span>
-              <span className="text-[10px] text-white/50">Portaria IFS nº 1.633/2026</span>
-            </div>
-            <h2 className="text-lg sm:text-2xl font-black uppercase tracking-tight text-white flex items-center gap-2.5">
-              <Landmark className="w-5 h-5 sm:w-6 sm:h-6 text-[#00FF00]" />
-              Auditoria de Processos e Documentos SIAFI
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Passo 1 — Envie o PDF do processo
             </h2>
-            <p className="text-xs text-white/70 max-w-2xl mt-1 leading-relaxed">
-              Auditoria contábil focada em atos e documentos do SIAFI (NE, NS, NP, OB, DARF). Navegue entre os campos por cliques diretos, com visual despoluído e sem necessidade de rolagem excessiva.
+            <p className="text-base text-white/85 max-w-2xl mt-2 leading-relaxed">
+              Envie o arquivo gerado no SEI. O sistema confere por regras fixas (sem IA externa) e mostra o que encontrou, o que falta e o que você precisa fazer. Quem decide é você.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap" aria-label="Exemplos prontos com dados fictícios">
+            <span className="w-full text-sm text-white/70">Sem arquivo agora? Teste com um exemplo fictício:</span>
             <button
               type="button"
               onClick={handleClearContext}
@@ -1051,8 +1045,6 @@ export function ProcessPdfAnalyzer({
           </div>
         </div>
 
-        {/* Subtle decorative background glow */}
-        <div className="absolute right-0 top-0 w-80 h-80 bg-[#00FF00]/5 rounded-full blur-3xl pointer-events-none" />
       </div>
 
       {/* Upload and Configuration Grid */}
@@ -1063,7 +1055,7 @@ export function ProcessPdfAnalyzer({
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-black uppercase tracking-widest text-black/70 dark:text-white/70 flex items-center gap-2">
                 <FileUp className="w-4 h-4 text-black dark:text-white" />
-                Carregar Processo
+                Seu arquivo
               </h3>
               {(file || pastedText || auditResult) && (
                 <button
@@ -1161,11 +1153,11 @@ export function ProcessPdfAnalyzer({
                     <div className="w-12 h-12 bg-gray-100 dark:bg-white/10 text-black/40 dark:text-white/40 rounded-2xl flex items-center justify-center mx-auto">
                       <FileUp className="w-6 h-6" />
                     </div>
-                    <div className="text-xs font-bold text-black/80 dark:text-white/80">
-                      Arraste o PDF do processo aqui ou clique para selecionar
+                    <div className="text-base font-bold text-black dark:text-white">
+                      Clique aqui para escolher o PDF
                     </div>
-                    <p className="text-[10px] text-black/40 dark:text-white/40 leading-relaxed max-w-xs mx-auto">
-                      Suporta processos SEI, notas fiscais, termos de ateste e liquidações em arquivo PDF.
+                    <p className="text-sm text-black/65 dark:text-white/70 leading-relaxed max-w-sm mx-auto">
+                      Use o arquivo do SEI: no processo, clique em “Gerar Arquivo PDF do Processo”. Também pode arrastar o arquivo para cá.
                     </p>
                   </div>
                 )}
@@ -2679,16 +2671,25 @@ export function ProcessPdfAnalyzer({
                       {auditResult.parecerConclusivo}
                     </div>
 
-                    {auditResult.preParecerDeterministico && (
-                      <div className="p-3 bg-sky-50 dark:bg-sky-950/30 border border-sky-300 dark:border-sky-800/50 rounded-xl text-xs text-sky-900 dark:text-sky-200">
-                        <strong>Pré-parecer determinístico (motor de regras, sem IA):</strong> {auditResult.preParecerDeterministico.parecer} — {auditResult.preParecerDeterministico.motivo}
-                        {(auditResult.preParecerDeterministico.achados || []).length > 0 && (
-                          <ul className="list-disc ml-4 mt-1">
-                            {auditResult.preParecerDeterministico.achados!.map((a, i) => <li key={i}><strong>{a.titulo}:</strong> {a.detalhe}</li>)}
-                          </ul>
+                    {auditResult.preParecerDeterministico && (() => {
+                      const pre = auditResult.preParecerDeterministico;
+                      const pendente = /PENDENTE/i.test(pre.parecer || '');
+                      return (
+                      <div role={pendente ? 'alert' : 'status'} className={`p-5 rounded-xl border-2 text-base ${pendente ? 'bg-amber-100 dark:bg-amber-950/40 border-amber-500 text-amber-950 dark:text-amber-100' : 'bg-sky-50 dark:bg-sky-950/30 border-sky-400 text-sky-950 dark:text-sky-100'}`}>
+                        <p className="text-lg font-bold">{pendente ? '⚠ Pendência: ainda não dá para concluir' : 'Resultado da conferência por regras (sem IA)'}</p>
+                        <p className="mt-1"><strong>{pre.parecer}</strong>{pre.motivo ? <> — {pre.motivo}</> : null}</p>
+                        {(pre.achados || []).length > 0 && (
+                          <>
+                            <p className="font-bold mt-3">O que foi encontrado:</p>
+                            <ul className="list-disc ml-5 mt-1 space-y-1">
+                              {pre.achados!.map((a, i) => <li key={i}><strong>{a.titulo}:</strong> {a.detalhe}</li>)}
+                            </ul>
+                          </>
                         )}
+                        {pendente && <p className="mt-3"><strong>O que fazer:</strong> corrija o ponto acima (em geral, enviar o PDF completo gerado no SEI, com a árvore de documentos) e analise de novo. Não registre SEM OCORRÊNCIA enquanto houver pendência.</p>}
                       </div>
-                    )}
+                      );
+                    })()}
 
                     {auditResult.verificacaoPosIA && (
                       <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/50 rounded-xl text-xs text-amber-900 dark:text-amber-200">
