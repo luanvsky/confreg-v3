@@ -28,7 +28,7 @@ import {
   Settings
 } from 'lucide-react';
 import { Analytics } from '@vercel/analytics/react';
-import { DocType, Analysis, CHECKLIST_BY_TYPE, RESTRICOES, DOC_GUIDES, TAX_RULES, TaxRule, ProcessAuditResult } from './types';
+import { DocType, Analysis, CHECKLIST_BY_TYPE, RESTRICOES, DOC_GUIDES, TAX_RULES, TaxRule, ProcessAuditResult, ChecklistStatus, CHECKLIST_STATUS_LABEL, checklistStatusLabel } from './types';
 import { ProcessPdfAnalyzer } from './components/ProcessPdfAnalyzer';
 import { HistoryStatistics } from './components/HistoryStatistics';
 import { ExportPdfModal } from './components/ExportPdfModal';
@@ -710,13 +710,17 @@ export default function App() {
   const [numeroDoc, setNumeroDoc] = useState('');
   const [tipoDoc, setTipoDoc] = useState<DocType>('NE - Nota de Empenho');
   const [resultado, setResultado] = useState<'SEM OCORRÊNCIA' | 'COM OCORRÊNCIA'>('SEM OCORRÊNCIA');
-  const [checklist, setChecklist] = useState<Record<string, boolean>>({});
+  const [checklist, setChecklist] = useState<Record<string, ChecklistStatus>>({});
+  const [evidencias, setEvidencias] = useState<Record<string, string>>({});
   const [selectedRestricoes, setSelectedRestricoes] = useState<string[]>([]);
   const [observacao, setObservacao] = useState('');
   const [isRoteiroOpen, setIsRoteiroOpen] = useState(true);
 
   useEffect(() => {
     setIsRoteiroOpen(true);
+    // Trocar o tipo de documento zera a conferência: nada é herdado de outro tipo.
+    setChecklist({});
+    setEvidencias({});
   }, [tipoDoc]);
 
   useEffect(() => {
@@ -746,9 +750,31 @@ export default function App() {
     );
   }, [analyses, searchTerm]);
 
+  const checklistItems = CHECKLIST_BY_TYPE[tipoDoc] || [];
+  const statusOf = (id: string): ChecklistStatus => checklist[id] || 'nao-verificado';
+  const naoVerificados = checklistItems.filter(i => statusOf(i.id) === 'nao-verificado');
+  const naoConformes = checklistItems.filter(i => statusOf(i.id) === 'nao-conforme');
+  const conferidos = checklistItems.length - naoVerificados.length;
+  const progressoConferencia = checklistItems.length ? Math.round((conferidos / checklistItems.length) * 100) : 0;
+
+  // Fase 1: a decisão precisa estar sustentada pelo checklist.
+  const validarDecisao = (): string | null => {
+    if (resultado === 'SEM OCORRÊNCIA') {
+      if (naoVerificados.length > 0) return `SEM OCORRÊNCIA exige conferência completa: ${naoVerificados.length} item(ns) ainda NÃO VERIFICADO(S). Marque cada item como conforme, não conforme ou não se aplica.`;
+      if (naoConformes.length > 0) return `Há ${naoConformes.length} item(ns) NÃO CONFORME(S): o resultado não pode ser SEM OCORRÊNCIA. Corrija a marcação ou registre COM OCORRÊNCIA.`;
+    }
+    if (resultado === 'COM OCORRÊNCIA') {
+      if (selectedRestricoes.length === 0) return 'COM OCORRÊNCIA exige ao menos um código de restrição selecionado.';
+      if (!observacao.trim()) return 'COM OCORRÊNCIA exige a descrição da ocorrência (evidência e providência recomendada).';
+    }
+    return null;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!conformista || !processo) return alert("Preencha os campos obrigatórios!");
+    const erroDecisao = validarDecisao();
+    if (erroDecisao) return alert(erroDecisao);
 
     setLoading(true);
     const payload = {
@@ -758,6 +784,7 @@ export default function App() {
       tipoDoc,
       resultado,
       checklist,
+      evidencias,
       restricoes: selectedRestricoes,
       observacao
     };
@@ -774,6 +801,8 @@ export default function App() {
         resetForm();
         fetchAnalyses();
         setView('history');
+      } else {
+        alert(`Não foi possível registrar a análise (HTTP ${res.status}). Nada foi salvo; tente novamente.`);
       }
     } catch (err) {
       alert("Erro ao salvar análise.");
@@ -786,13 +815,14 @@ export default function App() {
     setProcesso('');
     setNumeroDoc('');
     setChecklist({});
+    setEvidencias({});
     setSelectedRestricoes([]);
     setObservacao('');
     setResultado('SEM OCORRÊNCIA');
   };
 
-  const toggleCheck = (id: string) => {
-    setChecklist(prev => ({ ...prev, [id]: !prev[id] }));
+  const setCheckStatus = (id: string, status: ChecklistStatus) => {
+    setChecklist(prev => ({ ...prev, [id]: status }));
   };
 
   const toggleRestricao = (code: string) => {
@@ -823,7 +853,7 @@ export default function App() {
       
       // Create a detailed string for the checklist
       const checklistDetails = (CHECKLIST_BY_TYPE[item.tipoDoc] || [])
-        .map(check => `${check.label}: ${item.checklist[check.id] ? 'SIM' : 'NÃO'}`)
+        .map(check => `${check.label}: ${checklistStatusLabel(item.checklist[check.id])}${item.evidencias?.[check.id] ? ` (evidência: ${item.evidencias[check.id]})` : ''}`)
         .join(" | ");
 
       return [
@@ -1126,12 +1156,12 @@ export default function App() {
                         <div className="flex items-center gap-1.5 bg-white dark:bg-[#16181A] px-2 py-0.5 rounded-full border border-black/5 dark:border-white/10">
                           <div className="h-1 w-10 bg-gray-100 dark:bg-white/10 rounded-full overflow-hidden">
                             <div 
-                              style={{ width: `${(Object.values(checklist).filter(Boolean).length / CHECKLIST_BY_TYPE[tipoDoc].length) * 100}%` }}
+                              style={{ width: `${progressoConferencia}%` }}
                               className="h-full bg-[#00FF00] transition-all"
                             />
                           </div>
                           <span className="text-[9px] font-bold text-black/40 dark:text-white/50">
-                            {Math.round((Object.values(checklist).filter(Boolean).length / CHECKLIST_BY_TYPE[tipoDoc].length) * 100)}%
+                            {progressoConferencia}% conferido
                           </span>
                         </div>
                       </div>
@@ -1156,21 +1186,40 @@ export default function App() {
                 {/* Checklist Items Area */}
                 <div className="bg-white dark:bg-[#16181A] rounded-xl shadow-sm border border-black/5 dark:border-white/10 p-4 sm:p-5 transition-colors">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
-                    {CHECKLIST_BY_TYPE[tipoDoc].map(item => (
-                      <div 
-                        key={item.id}
-                        onClick={() => toggleCheck(item.id)}
-                        className={`flex items-start gap-3 p-3 rounded-xl border transition-all cursor-pointer group ${checklist[item.id] ? 'bg-[#00FF00]/5 dark:bg-[#00FF00]/10 border-[#00FF00]/20 dark:border-[#00FF00]/30' : 'bg-white dark:bg-[#202326] border-black/5 dark:border-white/10 hover:border-black/10 dark:hover:border-white/20'}`}
-                      >
-                        <div className={`mt-0.5 w-5 h-5 rounded border flex items-center justify-center transition-all flex-shrink-0 ${checklist[item.id] ? 'bg-[#00FF00] border-[#00FF00]' : 'border-black/10 dark:border-white/20 group-hover:border-black/20 dark:group-hover:border-white/30'}`}>
-                          {checklist[item.id] && <CheckCircle2 className="w-3.5 h-3.5 text-black" />}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className={`text-xs leading-tight ${checklist[item.id] ? 'font-bold text-black dark:text-white' : 'text-black/70 dark:text-white/70'}`}>{item.label}</p>
+                    {CHECKLIST_BY_TYPE[tipoDoc].map(item => {
+                      const status = statusOf(item.id);
+                      const border = status === 'conforme' ? 'bg-[#00FF00]/5 dark:bg-[#00FF00]/10 border-[#00FF00]/30'
+                        : status === 'nao-conforme' ? 'bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-800/60'
+                        : status === 'nao-se-aplica' ? 'bg-gray-50 dark:bg-white/5 border-black/10 dark:border-white/15 opacity-80'
+                        : 'bg-amber-50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800/50';
+                      const btn = (s: ChecklistStatus, label: string, active: string) => (
+                        <button type="button" onClick={() => setCheckStatus(item.id, s)}
+                          className={`px-2 py-1 rounded-md text-[9px] font-black uppercase tracking-wide border transition-all ${status === s ? active : 'bg-white dark:bg-[#16181A] border-black/10 dark:border-white/15 text-black/50 dark:text-white/50 hover:border-black/30'}`}>
+                          {label}
+                        </button>
+                      );
+                      return (
+                      <div key={item.id} className={`flex flex-col gap-2 p-3 rounded-xl border transition-all ${border}`}>
+                        <div>
+                          <p className="text-xs leading-tight font-bold text-black dark:text-white">{item.label}</p>
                           {item.hint && <p className="text-[10px] text-black/40 dark:text-white/40 mt-1 italic leading-tight">{item.hint}</p>}
+                          <p className="text-[9px] font-black uppercase tracking-widest mt-1.5 text-black/40 dark:text-white/40">{CHECKLIST_STATUS_LABEL[status]}</p>
                         </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {btn('conforme', 'Conforme', 'bg-[#00FF00] border-[#00FF00] text-black')}
+                          {btn('nao-conforme', 'Não conforme', 'bg-red-500 border-red-500 text-white')}
+                          {btn('nao-se-aplica', 'Não se aplica', 'bg-gray-500 border-gray-500 text-white')}
+                          {btn('nao-verificado', 'Não verificado', 'bg-amber-400 border-amber-400 text-black')}
+                        </div>
+                        <input
+                          value={evidencias[item.id] || ''}
+                          onChange={e => setEvidencias(prev => ({ ...prev, [item.id]: e.target.value }))}
+                          placeholder="Evidência: documento/página (ex.: NF-e fl. 12)"
+                          className="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-[#16181A] border border-black/10 dark:border-white/15 text-[11px] text-black dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                        />
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {resultado === 'COM OCORRÊNCIA' && (
@@ -1213,6 +1262,8 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => {
+                        const erroDecisao = validarDecisao();
+                        if (erroDecisao) return alert(erroDecisao);
                         const currentFormAnalysis: Analysis = {
                           id: 'form-' + Date.now(),
                           timestamp: new Date().toISOString(),
@@ -1222,6 +1273,7 @@ export default function App() {
                           tipoDoc,
                           resultado,
                           checklist,
+                          evidencias,
                           restricoes: selectedRestricoes,
                           observacao: observacao || 'Processo avaliado com amparo na Macrofunção SIAFI 020314.'
                         };

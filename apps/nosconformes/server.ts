@@ -25,6 +25,37 @@ function resolveAiConfig(body: any): { baseUrl: string; apiKey: string } {
 // Toda a extração é dinâmica e baseada exclusivamente no texto e metadados
 // do documento que o usuário acabou de anexar.
 // ============================================================================
+
+// Fase 1: verificação determinística pós-IA — confere se processo, documentos
+// SIAFI e valores citados pela análise existem no texto extraído do processo.
+function verificarAuditPosIA(audit: any, extractedText: string) {
+  const texto = (extractedText || "").toUpperCase();
+  const itens: { campo: string; valor: string; localizadoNoTexto: boolean }[] = [];
+  const add = (campo: string, valor: any) => {
+    const v = String(valor ?? "").trim();
+    if (!v || /não identificado|nao identificado/i.test(v)) return;
+    itens.push({ campo, valor: v, localizadoNoTexto: texto.includes(v.toUpperCase()) });
+  };
+  add("processo", audit?.processo);
+  add("numeroDoc", audit?.numeroDoc);
+  (audit?.documentosIdentificados || []).forEach((d: any) => add("documento", typeof d === "string" ? d : d?.numero));
+  (audit?.documentosSiafiAnalisados || []).forEach((d: any) => add("documentoSiafi", d?.numero));
+  const fmt = (n: any) => typeof n === "number" && n > 0
+    ? n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
+  add("valorBruto", fmt(audit?.valores?.valorBruto));
+  add("valorLiquido", fmt(audit?.valores?.valorLiquido));
+  const naoLocalizados = itens.filter(i => !i.localizadoNoTexto);
+  audit.verificacaoPosIA = {
+    itens,
+    resumo: itens.length === 0
+      ? "Sem itens verificáveis no texto extraído (PDF pode ser imagem); conferência manual indispensável."
+      : naoLocalizados.length === 0
+        ? `Todos os ${itens.length} itens citados foram localizados no texto extraído.`
+        : `${naoLocalizados.length} de ${itens.length} itens citados NÃO foram localizados no texto extraído: ${naoLocalizados.map(i => `${i.campo}=${i.valor}`).join("; ")}. Conferir manualmente antes de registrar.`,
+  };
+  return audit;
+}
+
 function runExpertRuleAudit(
   extractedText: string,
   fileName: string,
@@ -832,7 +863,7 @@ app.post(["/api/analyze-process-pdf", "/analyze-process-pdf"], async (req, res) 
       return res.json({
         success: true,
         fileName: fileName || "processo.pdf",
-        audit: contingencyAudit,
+        audit: verificarAuditPosIA(contingencyAudit, extractedText),
         isFallback: true,
         modelUsed: "Motor Especialista de Regras Normativas IFS (Isolamento Estrito)"
       });
@@ -1173,7 +1204,7 @@ Para cada documento relevante da árvore do processo:
         return res.json({
           success: true,
           fileName: fileName || "processo.pdf",
-          audit: auditResult,
+          audit: verificarAuditPosIA(auditResult, extractedText),
           isFallback: false,
           modelUsed: `DeepSeek Harness (${targetModel})`
         });
@@ -1190,7 +1221,7 @@ Para cada documento relevante da árvore do processo:
         return res.json({
           success: true,
           fileName: fileName || "processo.pdf",
-          audit: contingencyAudit,
+          audit: verificarAuditPosIA(contingencyAudit, extractedText),
           isFallback: true,
           modelUsed: `Motor Especialista IFS (Contingência DeepSeek: ${dsErr.message.slice(0, 80)})`
         });
@@ -1276,7 +1307,7 @@ Para cada documento relevante da árvore do processo:
       return res.json({
         success: true,
         fileName: fileName || "processo.pdf",
-        audit: contingencyAudit,
+        audit: verificarAuditPosIA(contingencyAudit, extractedText),
         isFallback: true,
         modelUsed: "Motor Especialista Dinâmico (Isolamento Estrito)"
       });
@@ -1303,7 +1334,7 @@ Para cada documento relevante da árvore do processo:
     return res.json({
       success: true,
       fileName: fileName || "processo.pdf",
-      audit: auditResult,
+      audit: verificarAuditPosIA(auditResult, extractedText),
       isFallback: false,
       modelUsed: usedModelName || "Gemini 3.8 Flash"
     });
@@ -1325,6 +1356,21 @@ Para cada documento relevante da árvore do processo:
 
 // Endpoint para salvar análises (suporta /api/analyses e /analyses)
 app.post(["/api/analyses", "/analyses"], async (req, res) => {
+  // Fase 1: mesma trava de decisão do cliente, validada no servidor.
+  const body = req.body || {};
+  const statuses = Object.values(body.checklist || {});
+  if (body.resultado === "SEM OCORRÊNCIA") {
+    if (statuses.length === 0 || statuses.some(s => s === "nao-verificado" || s === false))
+      return res.status(422).json({ error: "SEM OCORRÊNCIA exige checklist completo, sem item não verificado." });
+    if (statuses.some(s => s === "nao-conforme"))
+      return res.status(422).json({ error: "Há item não conforme: resultado não pode ser SEM OCORRÊNCIA." });
+  }
+  if (body.resultado === "COM OCORRÊNCIA") {
+    if (!Array.isArray(body.restricoes) || body.restricoes.length === 0)
+      return res.status(422).json({ error: "COM OCORRÊNCIA exige ao menos um código de restrição." });
+    if (!String(body.observacao || "").trim())
+      return res.status(422).json({ error: "COM OCORRÊNCIA exige descrição da ocorrência." });
+  }
   const newAnalysis = {
     id: Date.now().toString(),
     timestamp: new Date().toISOString(),

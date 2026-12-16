@@ -114,7 +114,8 @@ export function normalizeAnalysisForExport(
   const guideChecklist = CHECKLIST_BY_TYPE[tipoDoc] || [];
 
   const checklistItens = guideChecklist.map(guideItem => {
-    const isChecked = simple.checklist ? Boolean(simple.checklist[guideItem.id]) : false;
+    const rawStatus = simple.checklist ? simple.checklist[guideItem.id] : undefined;
+    const isChecked = rawStatus === true || rawStatus === 'conforme' || rawStatus === 'nao-se-aplica';
     return {
       item: guideItem.label,
       status: isChecked ? ('CONFORME' as const) : ('NÃO CONFORME' as const),

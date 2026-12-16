@@ -42,6 +42,22 @@ export interface DocGuide {
   detalhamento: string;
 }
 
+export type ChecklistStatus = "conforme" | "nao-conforme" | "nao-se-aplica" | "nao-verificado";
+
+export const CHECKLIST_STATUS_LABEL: Record<ChecklistStatus, string> = {
+  "conforme": "CONFORME",
+  "nao-conforme": "NÃO CONFORME",
+  "nao-se-aplica": "NÃO SE APLICA",
+  "nao-verificado": "NÃO VERIFICADO",
+};
+
+// Compatibilidade com registros antigos (boolean) e ausência de marcação.
+export function checklistStatusLabel(value: ChecklistStatus | boolean | undefined): string {
+  if (value === true) return "CONFORME";
+  if (value === false || value === undefined) return "NÃO VERIFICADO";
+  return CHECKLIST_STATUS_LABEL[value];
+}
+
 export interface Analysis {
   id: string;
   timestamp: string;
@@ -50,7 +66,8 @@ export interface Analysis {
   numeroDoc: string;
   tipoDoc: DocType;
   resultado: "SEM OCORRÊNCIA" | "COM OCORRÊNCIA";
-  checklist: Record<string, boolean>;
+  checklist: Record<string, ChecklistStatus | boolean>;
+  evidencias?: Record<string, string>;
   restricoes: string[];
   observacao: string;
 }
@@ -507,6 +524,9 @@ export const TAX_RULES: TaxRule[] = [
   { id: "17033", label: "Locação de Mão de Obra", ir: 4.80, csll: 1.00, cofins: 3.00, pis: 0.65, total: 9.45, darf: "6190", ddf: "17033" }
 ];
 
+// Códigos internos de ocorrência do aplicativo (001-012). O registro no SIAFI
+// usa o rol oficial de restrições da Macrofunção 020314/ATUCONF: ao registrar,
+// confira a correspondência do código interno com o código oficial vigente.
 export const RESTRICOES = [
   "001 - Documentação Suporte Inadequada",
   "002 - Documentação Suporte Inexistente",
@@ -676,6 +696,10 @@ export interface ProcessAuditResult {
   modeloRespostaSei?: string;
   parecerTecnicoEstruturado?: ParecerTecnicoConformista;
   parecerConclusivo: string;
+  verificacaoPosIA?: {
+    resumo: string;
+    itens: { campo: string; valor: string; localizadoNoTexto: boolean }[];
+  };
   sugestaoConformista: string;
   confiancaAnalise?: string;
   naturezaProcesso?: "AQUISIÇÃO_OU_SERVIÇO" | "AUXILIO_ESTUDANTIL" | "TAXAS_E_CONTRIBUICOES" | "DIARIAS_OU_PASSAGENS" | "FOLHA_OU_BENEFICIOS" | "OUTROS";

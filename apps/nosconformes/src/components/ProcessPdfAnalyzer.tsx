@@ -2661,6 +2661,12 @@ export function ProcessPdfAnalyzer({
                       {auditResult.parecerConclusivo}
                     </div>
 
+                    {auditResult.verificacaoPosIA && (
+                      <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/50 rounded-xl text-xs text-amber-900 dark:text-amber-200">
+                        <strong>Verificação determinística pós-IA:</strong> {auditResult.verificacaoPosIA.resumo}
+                      </div>
+                    )}
+
                     {auditResult.sugestaoConformista && (
                       <div className="p-3 bg-black dark:bg-[#0C0D0E] text-[#00FF00] rounded-xl text-xs font-mono flex items-center gap-2 border border-white/10">
                         <Info className="w-4 h-4 shrink-0 text-[#00FF00]" />
