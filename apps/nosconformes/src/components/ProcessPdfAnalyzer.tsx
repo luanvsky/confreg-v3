@@ -90,6 +90,7 @@ export function ProcessPdfAnalyzer({
   const [conformista, setConformista] = useState<string>(conformistaPadrao || '');
   const [docTypeHint, setDocTypeHint] = useState<string>('auto');
   const [inputMode, setInputMode] = useState<'file' | 'text'>('file');
+  const [analysisMode, setAnalysisMode] = useState<'sem-ia' | 'com-ia'>('sem-ia');
   const [pastedText, setPastedText] = useState<string>('');
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [analysisStep, setAnalysisStep] = useState<string>('');
@@ -361,8 +362,9 @@ export function ProcessPdfAnalyzer({
     onAuditChange?.(null as any);
   };
 
-  // Disparar análise com a IA
-  const runAnalysis = async () => {
+  // Disparar análise: sem IA (regras, padrão) ou com IA (opcional, explícito)
+  const runAnalysis = async (modoSolicitado?: 'sem-ia' | 'com-ia') => {
+    const modo = modoSolicitado || analysisMode;
     if (!fileBase64 && !pastedText.trim()) {
       setErrorMessage('Por favor, carregue um arquivo PDF ou cole o texto das peças do processo para iniciar a análise.');
       return;
@@ -370,7 +372,7 @@ export function ProcessPdfAnalyzer({
 
     setIsAnalyzing(true);
     setErrorMessage('');
-    setAnalysisStep('Enviando processo para o auditor digital...');
+    setAnalysisStep(modo === 'sem-ia' ? 'Conferindo por regras fixas, sem enviar para IA externa...' : 'Enviando processo para o auditor digital...');
 
     try {
       const steps = [
@@ -417,10 +419,11 @@ export function ProcessPdfAnalyzer({
           fileName: file?.name || (pastedText.trim() ? 'processo_texto_colado.txt' : 'processo.pdf'),
           docTypeHint: docTypeHint === 'auto' ? undefined : docTypeHint,
           conformistaHint: conformista || undefined,
-          provider: llmProvider,
-          selectedModel: effectiveModel,
-          baseUrl: testCustomUrl.trim() || globalAiConfig?.baseUrl || undefined,
-          apiKey: testCustomApiKey.trim() || globalAiConfig?.apiKey || undefined
+          analysisMode: modo,
+          provider: modo === 'com-ia' ? llmProvider : undefined,
+          selectedModel: modo === 'com-ia' ? effectiveModel : undefined,
+          baseUrl: modo === 'com-ia' ? (testCustomUrl.trim() || globalAiConfig?.baseUrl || undefined) : undefined,
+          apiKey: modo === 'com-ia' ? ( testCustomApiKey.trim() || globalAiConfig?.apiKey || undefined) : undefined,
         })
       });
 
@@ -447,12 +450,12 @@ export function ProcessPdfAnalyzer({
       }
 
       if (!response.ok) {
-        throw new Error(data?.error || `Erro ${response.status}: Falha no processamento com a IA`);
+        throw new Error(data?.error || `Erro ${response.status}: Falha no processamento da análise`);
       }
 
       if (data?.audit) {
         setAuditResult(data.audit);
-        setIsContingencyMode(!!data.isFallback);
+        setIsContingencyMode(modo === 'sem-ia' || !!data.isFallback);
         setActiveDetailTab('documentos_siafi');
       } else {
         throw new Error('A resposta da auditoria não veio no formato esperado.');
@@ -1235,7 +1238,7 @@ export function ProcessPdfAnalyzer({
                 <div className="flex items-center justify-between">
                   <label className="text-[10px] uppercase font-black text-black/40 dark:text-white/40 flex items-center gap-1.5 tracking-wider">
                     <Cpu className="w-3.5 h-3.5 text-black/70 dark:text-white/70" />
-                    Motor de Inteligência Artificial
+                    Forma de análise
                   </label>
                   <div className="flex items-center gap-2">
                     {onOpenGlobalSettings && (
@@ -1263,6 +1266,34 @@ export function ProcessPdfAnalyzer({
                   </div>
                 </div>
 
+                {/* Forma de análise: sem IA é o padrão; com IA só por escolha explícita */}
+                <div className="grid grid-cols-2 gap-1.5 p-1 bg-gray-100 dark:bg-white/5 rounded-xl border border-black/5 dark:border-white/10" role="tablist" aria-label="Forma de análise">
+                  <button
+                    type="button"
+                    onClick={() => setAnalysisMode('sem-ia')}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-1.5 ${analysisMode === 'sem-ia' ? 'bg-emerald-600 text-white shadow-sm' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'}`}
+                  >
+                    <ShieldCheck className="w-4 h-4" /> Sem IA (regras)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAnalysisMode('com-ia')}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${analysisMode === 'com-ia' ? 'bg-white dark:bg-[#202326] text-black dark:text-[#00FF00] shadow-sm' : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white'}`}
+                  >
+                    <Sparkles className="w-4 h-4" /> Com IA (opcional)
+                  </button>
+                </div>
+                {analysisMode === 'sem-ia' ? (
+                  <p className="text-[11px] leading-relaxed text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-xl px-3 py-2">
+                    <strong>Recomendado:</strong> confere documentos, valores, assinaturas e pendências por regras fixas. O texto do processo <strong>não é enviado para IA externa</strong>.
+                  </p>
+                ) : (
+                  <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-xl px-3 py-2">
+                    Nesta forma, o texto extraído do processo é enviado ao provedor de IA escolhido abaixo. Use só com dados públicos ou fictícios.
+                  </p>
+                )}
+
+                {analysisMode === 'com-ia' && (<>
                 {/* Provider Selector Tabs */}
                 <div className="grid grid-cols-2 gap-1.5 p-1 bg-gray-100 dark:bg-white/5 rounded-xl border border-black/5 dark:border-white/10">
                   <button
@@ -1601,6 +1632,7 @@ export function ProcessPdfAnalyzer({
                     </div>
                   </div>
                 )}
+                </>)}
               </div>
             </div>
 
@@ -1614,7 +1646,7 @@ export function ProcessPdfAnalyzer({
                   {fileBase64 && (
                     <button
                       type="button"
-                      onClick={runAnalysis}
+                      onClick={() => runAnalysis()}
                       disabled={isAnalyzing}
                       className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[10px] font-bold tracking-wide transition-all inline-flex items-center gap-1"
                     >
@@ -1715,7 +1747,7 @@ export function ProcessPdfAnalyzer({
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={runAnalysis}
+                onClick={() => runAnalysis()}
                 disabled={isAnalyzing || (!fileBase64 && !pastedText.trim())}
                 className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all shadow-md ${
                   isAnalyzing || (!fileBase64 && !pastedText.trim())
@@ -1730,8 +1762,8 @@ export function ProcessPdfAnalyzer({
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-4 h-4" />
-                    Analisar Processo com IA
+{analysisMode === 'sem-ia' ? <ShieldCheck className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+                    {analysisMode === 'sem-ia' ? 'Analisar sem IA (regras)' : 'Analisar Processo com IA'}
                   </>
                 )}
               </button>
@@ -1787,7 +1819,7 @@ export function ProcessPdfAnalyzer({
                   Nenhum processo analisado ainda
                 </h3>
                 <p className="text-xs text-black/50 dark:text-white/50 max-w-md mx-auto leading-relaxed">
-                  Carregue o arquivo PDF do processo ao lado e clique em <strong>"Analisar Processo com IA"</strong> ou selecione um caso de teste rápido abaixo:
+                  Carregue o arquivo PDF do processo ao lado e clique em <strong>"Analisar sem IA (regras)"</strong> ou selecione um caso de teste rápido abaixo:
                 </p>
               </div>
 

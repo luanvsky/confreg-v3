@@ -877,6 +877,7 @@ app.post(["/api/analyze-process-pdf", "/analyze-process-pdf"], async (req, res) 
       fileName, 
       docTypeHint, 
       conformistaHint, 
+      analysisMode,
       provider, 
       selectedModel,
       baseUrl,
@@ -925,8 +926,9 @@ app.post(["/api/analyze-process-pdf", "/analyze-process-pdf"], async (req, res) 
     const anexarPreParecer = (audit: any) => { if (preParecer) audit.preParecerDeterministico = preParecer; return audit; };
 
     const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      console.log("GEMINI_API_KEY não configurada. Executando Auditoria Especialista Dinâmica...");
+    // Forma sem IA: nunca chama provedor externo, mesmo se houver chave no servidor.
+    if (analysisMode === "sem-ia" || !apiKey) {
+      console.log(analysisMode === "sem-ia" ? "Análise sem IA solicitada. Executando somente regras determinísticas..." : "GEMINI_API_KEY não configurada. Executando Auditoria Especialista Dinâmica...");
       const contingencyAudit = runExpertRuleAudit(
         extractedText,
         fileName || "processo.pdf",
@@ -940,7 +942,7 @@ app.post(["/api/analyze-process-pdf", "/analyze-process-pdf"], async (req, res) 
         fileName: fileName || "processo.pdf",
         audit: anexarPreParecer(verificarAuditPosIA(contingencyAudit, extractedText)),
         isFallback: true,
-        modelUsed: "Motor Especialista de Regras Normativas IFS (Isolamento Estrito)"
+        modelUsed: "Sem IA — Motor Especialista de Regras Normativas IFS", analysisMode: "sem-ia"
       });
     }
 
