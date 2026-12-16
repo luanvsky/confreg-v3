@@ -5,6 +5,10 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { buildSeiCompiledAnalysis } from "./src/utils/seiModelHelper.js";
 import { ProcessAuditResult, SiafiDocumentAudit, ProcessDocumentDetail, ProcessEvidence } from "./src/types.js";
 import { BASE_NORMATIVA, baseNormativaParaPrompt } from "./src/normas/base-normativa.js";
+// @ts-ignore - motor determinístico em ESM puro, portado do conformidade-sei
+import { montarParecer } from "./src/motor/motor-deterministico.mjs";
+// @ts-ignore
+import { extrairBuffers, extrairTexto } from "./src/motor/extrair.mjs";
 
 // Fase 0 (contenção): em produção, URL e chave de IA vindas do navegador são
 // ignoradas — só valem as variáveis do servidor e o endpoint oficial.
@@ -851,6 +855,18 @@ app.post(["/api/analyze-process-pdf", "/analyze-process-pdf"], async (req, res) 
       }
     }
 
+    // Fase 1: motor determinístico como primeira etapa (antes de qualquer IA).
+    let preParecer: any = null;
+    try {
+      const entrada = cleanBase64
+        ? await extrairBuffers([{ nome: fileName || "processo.pdf", buffer: Buffer.from(cleanBase64, "base64") }])
+        : await extrairTexto(extractedText, fileName || "processo.txt");
+      preParecer = montarParecer(entrada.extracao, entrada.paginas);
+    } catch (motorErr) {
+      console.warn("Motor determinístico indisponível nesta análise:", motorErr);
+    }
+    const anexarPreParecer = (audit: any) => { if (preParecer) audit.preParecerDeterministico = preParecer; return audit; };
+
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       console.log("GEMINI_API_KEY não configurada. Executando Auditoria Especialista Dinâmica...");
@@ -865,7 +881,7 @@ app.post(["/api/analyze-process-pdf", "/analyze-process-pdf"], async (req, res) 
       return res.json({
         success: true,
         fileName: fileName || "processo.pdf",
-        audit: verificarAuditPosIA(contingencyAudit, extractedText),
+        audit: anexarPreParecer(verificarAuditPosIA(contingencyAudit, extractedText)),
         isFallback: true,
         modelUsed: "Motor Especialista de Regras Normativas IFS (Isolamento Estrito)"
       });
@@ -1135,6 +1151,9 @@ Para cada documento relevante da árvore do processo:
     };
 
     let effectivePrompt = prompt;
+    if (preParecer) {
+      effectivePrompt += `\n\n--- PRÉ-PARECER DETERMINÍSTICO (motor de regras, sem IA) ---\nParecer: ${preParecer.parecer}. Motivo: ${preParecer.motivo}\nAchados: ${(preParecer.achados || []).map((a: any) => a.titulo).join("; ") || "nenhum"}\nConferências de valor: ${JSON.stringify(preParecer.conferencias || []).slice(0, 2000)}\nUse-o como evidência primária: não contradiga valores/documentos dele sem apontar a evidência no texto.\n--- FIM DO PRÉ-PARECER ---`;
+    }
     if (extractedText && extractedText.trim().length > 10) {
       // Fornece até 100.000 caracteres de texto extraído diretamente
       effectivePrompt += `\n\n--- TEXTO INTEGRAL EXTRAÍDO DO PROCESSO ANEXO ---\n${extractedText.slice(0, 100000)}\n--- FIM DO TEXTO EXTRAÍDO ---`;
@@ -1208,7 +1227,7 @@ Para cada documento relevante da árvore do processo:
         return res.json({
           success: true,
           fileName: fileName || "processo.pdf",
-          audit: verificarAuditPosIA(auditResult, extractedText),
+          audit: anexarPreParecer(verificarAuditPosIA(auditResult, extractedText)),
           isFallback: false,
           modelUsed: `DeepSeek Harness (${targetModel})`
         });
@@ -1225,7 +1244,7 @@ Para cada documento relevante da árvore do processo:
         return res.json({
           success: true,
           fileName: fileName || "processo.pdf",
-          audit: verificarAuditPosIA(contingencyAudit, extractedText),
+          audit: anexarPreParecer(verificarAuditPosIA(contingencyAudit, extractedText)),
           isFallback: true,
           modelUsed: `Motor Especialista IFS (Contingência DeepSeek: ${dsErr.message.slice(0, 80)})`
         });
@@ -1311,7 +1330,7 @@ Para cada documento relevante da árvore do processo:
       return res.json({
         success: true,
         fileName: fileName || "processo.pdf",
-        audit: verificarAuditPosIA(contingencyAudit, extractedText),
+        audit: anexarPreParecer(verificarAuditPosIA(contingencyAudit, extractedText)),
         isFallback: true,
         modelUsed: "Motor Especialista Dinâmico (Isolamento Estrito)"
       });
@@ -1338,7 +1357,7 @@ Para cada documento relevante da árvore do processo:
     return res.json({
       success: true,
       fileName: fileName || "processo.pdf",
-      audit: verificarAuditPosIA(auditResult, extractedText),
+      audit: anexarPreParecer(verificarAuditPosIA(auditResult, extractedText)),
       isFallback: false,
       modelUsed: usedModelName || "Gemini 3.8 Flash"
     });
@@ -1434,6 +1453,20 @@ app.get(["/api/analyses", "/analyses"], (req, res) => {
 });
 
 // Health check endpoint
+app.post(["/api/pre-analise", "/pre-analise"], async (req, res) => {
+  try {
+    const { pdfBase64, textContent, fileName } = req.body || {};
+    if (!pdfBase64 && !textContent) return res.status(400).json({ error: "Forneça pdfBase64 ou textContent." });
+    const cleanBase64 = pdfBase64 ? String(pdfBase64).replace(/^data:application\/pdf;base64,/, "").replace(/^data:.*?;base64,/, "") : "";
+    const entrada = cleanBase64
+      ? await extrairBuffers([{ nome: fileName || "processo.pdf", buffer: Buffer.from(cleanBase64, "base64") }])
+      : await extrairTexto(String(textContent || ""), fileName || "processo.txt");
+    return res.json({ success: true, baseNormativaVersao: BASE_NORMATIVA.versao, preParecer: montarParecer(entrada.extracao, entrada.paginas) });
+  } catch (err: any) {
+    return res.status(500).json({ error: "Erro no motor determinístico: " + err.message });
+  }
+});
+
 app.get(["/api/normas", "/normas"], (req, res) => {
   res.json(BASE_NORMATIVA);
 });

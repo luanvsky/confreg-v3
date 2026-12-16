@@ -2661,6 +2661,17 @@ export function ProcessPdfAnalyzer({
                       {auditResult.parecerConclusivo}
                     </div>
 
+                    {auditResult.preParecerDeterministico && (
+                      <div className="p-3 bg-sky-50 dark:bg-sky-950/30 border border-sky-300 dark:border-sky-800/50 rounded-xl text-xs text-sky-900 dark:text-sky-200">
+                        <strong>Pré-parecer determinístico (motor de regras, sem IA):</strong> {auditResult.preParecerDeterministico.parecer} — {auditResult.preParecerDeterministico.motivo}
+                        {(auditResult.preParecerDeterministico.achados || []).length > 0 && (
+                          <ul className="list-disc ml-4 mt-1">
+                            {auditResult.preParecerDeterministico.achados!.map((a, i) => <li key={i}><strong>{a.titulo}:</strong> {a.detalhe}</li>)}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+
                     {auditResult.verificacaoPosIA && (
                       <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/50 rounded-xl text-xs text-amber-900 dark:text-amber-200">
                         <strong>Verificação determinística pós-IA:</strong> {auditResult.verificacaoPosIA.resumo}

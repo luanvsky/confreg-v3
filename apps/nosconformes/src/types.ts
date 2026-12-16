@@ -697,6 +697,15 @@ export interface ProcessAuditResult {
   parecerTecnicoEstruturado?: ParecerTecnicoConformista;
   parecerConclusivo: string;
   baseNormativaVersao?: string;
+  preParecerDeterministico?: {
+    parecer: string;
+    motivo: string;
+    objeto?: string;
+    valorTotal?: number | null;
+    achados?: { titulo: string; detalhe: string }[];
+    observacoes?: string[];
+    ressalva?: string;
+  };
   verificacaoPosIA?: {
     resumo: string;
     itens: { campo: string; valor: string; localizadoNoTexto: boolean }[];
