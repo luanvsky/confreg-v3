@@ -3,8 +3,8 @@ import path from "path";
 import fs from "fs";
 import { GoogleGenAI, Type } from "@google/genai";
 import { PDFParse } from "pdf-parse";
-import { buildSeiCompiledAnalysis } from "./src/utils/seiModelHelper";
-import { ProcessAuditResult, SiafiDocumentAudit, ProcessDocumentDetail, ProcessEvidence } from "./src/types";
+import { buildSeiCompiledAnalysis } from "./src/utils/seiModelHelper.js";
+import { ProcessAuditResult, SiafiDocumentAudit, ProcessDocumentDetail, ProcessEvidence } from "./src/types.js";
 
 // ============================================================================
 // MOTOR ESPECIALISTA DE REGRAS NORMATIVAS IFS (AUDITORIA BASEADA ESTRITAMENTE NO DOCUMENTO ANEXO)
