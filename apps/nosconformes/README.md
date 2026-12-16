@@ -37,3 +37,11 @@ npm run dev
 npm run lint    # tsc --noEmit
 npm run build   # vite build + bundle do servidor
 ```
+
+## Base normativa citada
+
+- Macrofunção SIAFI 020314.
+- Manual de Procedimentos para a Conformidade de Registro de Gestão 2026,
+  aprovado pela **Portaria IFS nº 1.633/2026** (vigência confirmada por
+  Victor em 16/12/2026).
+- IN RFB nº 1.234/2012 para retenções tributárias.
