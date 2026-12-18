@@ -33,6 +33,7 @@ import { ProcessPdfAnalyzer } from './components/ProcessPdfAnalyzer';
 import { HistoryStatistics } from './components/HistoryStatistics';
 import { ExportPdfModal } from './components/ExportPdfModal';
 import { GlobalSettingsModal, GlobalAiConfig } from './components/GlobalSettingsModal';
+import { regimeRetencao, regraEfetiva, hojeISO } from './normas/retencoes';
 
 interface TaxCalculatorProps {
   initialAudit?: ProcessAuditResult | null;
@@ -51,7 +52,10 @@ function TaxCalculator({ initialAudit, onApplyToForm }: TaxCalculatorProps) {
   const [numeroDocRef, setNumeroDocRef] = useState<string>(initialAudit?.numeroDoc || 'NF-e 000.004.882');
   const [tipoDocRef, setTipoDocRef] = useState<DocType>(initialAudit?.tipoDoc || 'DD - Documento de Despesa');
   const [grossValue, setGrossValue] = useState<number>(initialAudit?.valores?.valorBruto || 48000);
-  const [selectedRule, setSelectedRule] = useState<TaxRule>(TAX_RULES[2]); // Default: Demais Serviços (9,45%)
+  const [selectedRuleBase, setSelectedRule] = useState<TaxRule>(TAX_RULES[2]);
+  const [dataPagamento, setDataPagamento] = useState<string>(hojeISO());
+  const regime = regimeRetencao(dataPagamento);
+  const selectedRule = regraEfetiva(selectedRuleBase, dataPagamento);
   const [issRate, setIssRate] = useState<number>(5);
   const [issPrecoPublico, setIssPrecoPublico] = useState<number>(0);
   const [inssNormalRate, setInssNormalRate] = useState<number>(0);
@@ -76,7 +80,7 @@ function TaxCalculator({ initialAudit, onApplyToForm }: TaxCalculatorProps) {
     }
   }, [initialAudit]);
 
-  // Cálculos legais das retenções federais (IN RFB 1.234/2012)
+  // Cálculos por data do pagamento: IN 1.234/2012 até 2026; IN 2.356/2026 (IR+CSLL) desde 01/01/2027
   const irValue = Math.round((grossValue * selectedRule.ir)) / 100;
   const csllValue = Math.round((grossValue * selectedRule.csll)) / 100;
   const cofinsValue = Math.round((grossValue * selectedRule.cofins)) / 100;
@@ -126,14 +130,14 @@ function TaxCalculator({ initialAudit, onApplyToForm }: TaxCalculatorProps) {
 
   // Parecer Técnico Rígido fundamentado na Lei e nas Normas
   const parecerTecnicoRigido = temDivergencia
-    ? `PARECER TÉCNICO DE CONFRONTO TRIBUTÁRIO (IN RFB nº 1.234/2012 e Lei nº 4.320/1964):
+    ? `PARECER TÉCNICO DE CONFRONTO TRIBUTÁRIO (${regime.norma} e Lei nº 4.320/1964):
 Examinada a documentação fiscal e a liquidação da despesa relativa ao Processo ${processoRef} (${numeroDocRef}), apurou-se que o valor bruto faturado é de R$ ${grossValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.
 Em estrita aplicação das normas tributárias da Instrução Normativa RFB nº 1.234/2012 (Art. 2º e Anexo I - DARF ${selectedRule.darf}) e do código tributário municipal, a retenção legal compulsória na fonte totaliza R$ ${totalRetencoesDevidas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (Retenção Federal: R$ ${federalTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} [IR R$ ${irValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, CSLL R$ ${csllValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, COFINS R$ ${cofinsValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, PIS R$ ${pisValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}] e ISSQN/Previdência: R$ ${(issValue + inssNormalValue).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}).
 Entretanto, o montante destacado e retido no processo/documento é de apenas R$ ${valorRetencaoProcesso.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, configurando DIVERGÊNCIA ${diferencaRetencao > 0 ? 'A MENOR (SUB-RETENÇÃO)' : 'A MAIOR'} NO VALOR DE R$ ${Math.abs(diferencaRetencao).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.
 Conforme prescreve o Art. 63 da Lei nº 4.320/1964 e a Portaria IFS nº 1.633/2026 (Macrofunção SIAFI 020314), a liquidação e o pagamento da despesa pública dependem da exata dedução dos tributos legais exigíveis. A não retenção enseja responsabilização funcional solidária do conformista perante os órgãos de controle.
 CONCLUSÃO RIGOROSA: Registra-se a RESTRIÇÃO IMPEDITIVA "001 - Documentação Suporte Inadequada", classificando o ato como COM OCORRÊNCIA, restando suspenso o ateste de regularidade até a retificação da nota fiscal ou retenção complementar em folha de liquidação.`
     : `PARECER DE CONFORMIDADE TRIBUTÁRIA E CONTÁBIL:
-Examinada a documentação fiscal e a liquidação do Processo ${processoRef} (${numeroDocRef}), confirma-se a conformidade integral dos cálculos. A retenção legalmente devida de R$ ${totalRetencoesDevidas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (IN RFB nº 1.234/2012 - DARF ${selectedRule.darf}) corresponde com exatidão ao montante retido nos autos de R$ ${valorRetencaoProcesso.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (Divergência: R$ 0,00). O procedimento atende ao Art. 63 da Lei nº 4.320/1964 e à Macrofunção SIAFI 020314. Resultado: SEM OCORRÊNCIA.`;
+Examinada a documentação fiscal e a liquidação do Processo ${processoRef} (${numeroDocRef}), confirma-se a conformidade integral dos cálculos. A retenção legalmente devida de R$ ${totalRetencoesDevidas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (${regime.norma} - DARF ${selectedRule.darf}) corresponde com exatidão ao montante retido nos autos de R$ ${valorRetencaoProcesso.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (Divergência: R$ 0,00). O procedimento atende ao Art. 63 da Lei nº 4.320/1964 e à Macrofunção SIAFI 020314. Resultado: SEM OCORRÊNCIA.`;
 
   const copyParecer = () => {
     navigator.clipboard.writeText(parecerTecnicoRigido);
@@ -166,7 +170,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
             <h2 className="text-lg font-bold text-black dark:text-white flex items-center gap-2">
               Calculadora Tributária & Confronto Contábil Legal
               <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-black text-emerald-400 dark:bg-white/10 dark:text-[#00FF00]">
-                IN RFB nº 1.234/2012
+                {regime.norma}
               </span>
             </h2>
             <p className="text-xs text-black/50 dark:text-white/50">
@@ -255,7 +259,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
                 />
               </div>
               <p className="text-[10px] text-amber-700/70 dark:text-amber-400/70 mt-1.5 leading-relaxed">
-                Informe o valor que a Unidade Gestora ou o fornecedor lançou nos autos. A calculadora confrontará com a exigência legal da IN RFB nº 1.234/2012.
+                Informe o valor que a Unidade Gestora ou o fornecedor lançou nos autos. A calculadora confrontará com a exigência legal da {regime.norma} na data do pagamento.
               </p>
             </div>
           </div>
@@ -267,11 +271,19 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
                 <Scale className="w-5 h-5 text-[#00FF00]" />
               </div>
               <h3 className="text-sm font-black uppercase tracking-widest text-[#00FF00]">
-                2. Parâmetros Normativos (Lei & IN 1234/12)
+                2. Parâmetros Normativos (Lei & {regime.normaCurta})
               </h3>
             </div>
 
             <div className="space-y-4">
+              <div>
+                <label className="text-[10px] uppercase font-bold text-white/40 block mb-2 tracking-widest">
+                  Data do Pagamento (define a norma)
+                </label>
+                <input type="date" value={dataPagamento} onChange={e => setDataPagamento(e.target.value)}
+                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-sm focus:outline-none focus:ring-1 focus:ring-[#00FF00]/50 transition-all text-white" />
+                <p className="text-[10px] text-white/50 mt-1.5 leading-relaxed">{regime.descricao}</p>
+              </div>
               <div>
                 <label className="text-[10px] uppercase font-bold text-white/40 block mb-2 tracking-widest">
                   Valor Bruto da NF-e / Liquidação
@@ -290,7 +302,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
 
               <div>
                 <label className="text-[10px] uppercase font-bold text-white/40 block mb-2 tracking-widest">
-                  Natureza do Serviço / Objeto (IN RFB nº 1.234/2012)
+                  Natureza do Serviço / Objeto ({regime.norma})
                 </label>
                 <select 
                   value={selectedRule.id}
@@ -300,11 +312,11 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
                   }}
                   className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-2xl text-xs focus:outline-none focus:ring-1 focus:ring-[#00FF00]/50 transition-all appearance-none text-white"
                 >
-                  {TAX_RULES.map(rule => (
+                  {TAX_RULES.map(rule => { const r = regraEfetiva(rule, dataPagamento); return (
                     <option key={rule.id} value={rule.id} className="bg-[#141414] text-white">
-                      {rule.id} - {rule.label} ({rule.total}%)
+                      {rule.id} - {rule.label} ({r.total}%)
                     </option>
-                  ))}
+                  ); })}
                 </select>
               </div>
 
@@ -444,7 +456,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-4 border-b border-black/5 dark:border-white/10">
               <div className="space-y-3">
                 <h4 className="text-[10px] uppercase font-black text-black/50 dark:text-white/40 tracking-widest border-l-2 border-[#00FF00] pl-2">
-                  Detalhamento Federal (IN 1234/12)
+                  Detalhamento Federal ({regime.normaCurta})
                 </h4>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
@@ -471,6 +483,9 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
                       R$ {pisValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </span>
                   </div>
+                  {regime.vigente2027 && (
+                    <p className="text-[10px] text-black/50 dark:text-white/50">PIS/Cofins: sem retenção desde 01/01/2027 (CBS paga sem retenção na fonte).</p>
+                  )}
                   <div className="flex justify-between text-xs font-black uppercase text-[#00FF00] bg-black p-2 rounded-lg">
                     <span>Total Federal Retido</span>
                     <span>R$ {federalTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>

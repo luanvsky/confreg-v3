@@ -18,6 +18,7 @@ import {
   Info
 } from 'lucide-react';
 import { TAX_RULES, ProcessAuditResult, ProcessRestriction, ConfrontoCalculadora } from '../types';
+import { regimeRetencao, regraEfetiva, hojeISO } from '../normas/retencoes';
 
 interface ConfrontoCalculadoraProps {
   auditResult: ProcessAuditResult;
@@ -49,6 +50,8 @@ export const ConfrontoCalculadoraTributaria: React.FC<ConfrontoCalculadoraProps>
   }, [auditResult]);
 
   const [selectedRuleId, setSelectedRuleId] = useState<string>(initialRuleId);
+  const [dataPagamento, setDataPagamento] = useState<string>(hojeISO());
+  const regime = regimeRetencao(dataPagamento);
   const [customGrossValue, setCustomGrossValue] = useState<number>(auditResult.valores?.valorBruto || 0);
   const [issRate, setIssRate] = useState<number>(0);
   const [inssRate, setInssRate] = useState<number>(() => {
@@ -68,7 +71,7 @@ export const ConfrontoCalculadoraTributaria: React.FC<ConfrontoCalculadoraProps>
         id: 'ISENTO',
         label: auditResult.naturezaProcesso === 'AUXILIO_ESTUDANTIL'
           ? 'Auxílio Estudantil (Dispensa e Imunidade Tributária - Lei 4.320/64)'
-          : 'Taxas Públicas / Emolumentos Autárquicos (Não incidência - IN RFB 1234/12)',
+          : 'Taxas Públicas / Emolumentos Autárquicos (Não incidência - ${regime.normaCurta})',
         ir: 0,
         csll: 0,
         cofins: 0,
@@ -78,8 +81,8 @@ export const ConfrontoCalculadoraTributaria: React.FC<ConfrontoCalculadoraProps>
         ddf: 'N/A'
       };
     }
-    return TAX_RULES.find(r => r.id === selectedRuleId) || TAX_RULES[0];
-  }, [selectedRuleId, auditResult.naturezaProcesso]);
+    return regraEfetiva(TAX_RULES.find(r => r.id === selectedRuleId) || TAX_RULES[0], dataPagamento);
+  }, [selectedRuleId, auditResult.naturezaProcesso, dataPagamento]);
 
   // Calculations according to law (IN RFB 1.234/2012 + ISS + INSS)
   const legalCalculations = useMemo(() => {
@@ -136,9 +139,9 @@ export const ConfrontoCalculadoraTributaria: React.FC<ConfrontoCalculadoraProps>
     if (status === 'ISENTO_OU_DISPENSADO') {
       justificativa = "Valores em conformidade. O processo está devidamente respaldado por dispensa legal de retenções tributárias federais na fonte.";
     } else if (status === 'CONVERGENTE') {
-      justificativa = `Cálculo perfeitamente convergente. As retenções calculadas pela IN RFB nº 1.234/2012 (R$ ${legalCalculations.totalRetentions.toFixed(2)}) coincidem com o montante informado no processo (R$ ${processValores.retencoes.toFixed(2)}).`;
+      justificativa = `Cálculo perfeitamente convergente. As retenções calculadas pela ${regime.norma} (R$ ${legalCalculations.totalRetentions.toFixed(2)}) coincidem com o montante informado no processo (R$ ${processValores.retencoes.toFixed(2)}).`;
     } else {
-      justificativa = `Divergência Tributária Identificada: Pela legislação federal (IN RFB nº 1.234/2012, alíquota de ${selectedRule.total}%), o montante de retenção devido é de R$ ${legalCalculations.totalRetentions.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, porém no processo/documento foi informado/retido R$ ${processValores.retencoes.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, resultando em uma divergência de R$ ${Math.abs(diffRetencao).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.`;
+      justificativa = `Divergência Tributária Identificada: Pela legislação federal (${regime.norma}, alíquota de ${selectedRule.total}%), o montante de retenção devido é de R$ ${legalCalculations.totalRetentions.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, porém no processo/documento foi informado/retido R$ ${processValores.retencoes.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, resultando em uma divergência de R$ ${Math.abs(diffRetencao).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.`;
     }
 
     return {
@@ -164,7 +167,7 @@ export const ConfrontoCalculadoraTributaria: React.FC<ConfrontoCalculadoraProps>
     const newRestriction: ProcessRestriction = {
       codigo: "001 - Documentação Suporte Inadequada",
       titulo: `Divergência de Cálculo Tributário na Fonte: R$ ${diffAbs}`,
-      descricao: `Identificada divergência matemática e tributária entre as retenções exigidas por lei (IN RFB nº 1.234/2012 e legislação correlata) e os valores constantes do processo. Valor de retenção devido por lei: R$ ${retDevida} (Alíquota ${selectedRule.total}%). Valor informado/retido no processo: R$ ${retProcesso}. Divergência: R$ ${diffAbs}. Infração ao Art. 2º da IN RFB nº 1.234/2012 e Art. 63 da Lei nº 4.320/1964.`,
+      descricao: `Identificada divergência matemática e tributária entre as retenções exigidas por lei (${regime.norma} e legislação correlata) e os valores constantes do processo. Valor de retenção devido por lei: R$ ${retDevida} (Alíquota ${selectedRule.total}%). Valor informado/retido no processo: R$ ${retProcesso}. Divergência: R$ ${diffAbs}. Infração ao Art. 2º da ${regime.norma} e Art. 63 da Lei nº 4.320/1964.`,
       severidade: confrontation.diffRetencao > 0 ? "Impeditiva" : "Grave",
       trechoEvidencia: `Confronto da Calculadora Oficial: Valor Bruto R$ ${legalCalculations.base.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}. Retenção Legal Apurada: R$ ${retDevida}. Retenção no Processo: R$ ${retProcesso}. Diferença: R$ ${diffAbs}.`,
       acaoRecomendada: "Submeter os autos ao setor de liquidação para reemissão da Nota Fiscal ou retificação da Nota de Lançamento de Sistema (NS), garantindo o recolhimento integral das retenções tributárias devidas aos cofres da União via SIAFI."
@@ -314,10 +317,10 @@ Parecer Técnico: ${confrontation.justificativa}`;
             </div>
           </div>
 
-          {/* Enquadramento IN 1234/12 */}
+          {/* Enquadramento por data do pagamento */}
           <div className="md:col-span-2">
             <label className="text-[10px] uppercase font-black text-black/50 dark:text-white/50 block mb-1.5 tracking-wider flex items-center justify-between">
-              <span>Enquadramento Tributário Legal (IN RFB nº 1.234/2012)</span>
+              <span>Enquadramento Tributário Legal ({regime.norma})</span>
               <span className="text-[9px] text-[#00AA00] dark:text-[#00FF00] font-bold">Alíquota: {selectedRule.total}%</span>
             </label>
             <select
@@ -332,11 +335,17 @@ Parecer Técnico: ${confrontation.justificativa}`;
               </option>
               {TAX_RULES.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.id} - {r.label} ({r.total}% = IR {r.ir}% + CSLL {r.csll}% + COFINS {r.cofins}% + PIS {r.pis}%)
+                  {r.id} - {r.label} ({regraEfetiva(r, dataPagamento).total}% = IR {r.ir}% + CSLL {r.csll}%{regime.vigente2027 ? ' — sem PIS/Cofins' : ` + COFINS ${r.cofins}% + PIS ${r.pis}%`})
                 </option>
               ))}
             </select>
           </div>
+        </div>
+        <div>
+          <label className="text-[10px] uppercase font-black text-black/50 dark:text-white/50 block mb-1.5 tracking-wider">Data do Pagamento (define a norma)</label>
+          <input type="date" value={dataPagamento} onChange={(e) => setDataPagamento(e.target.value)}
+            className="px-3 py-2 bg-gray-50 dark:bg-[#202326] border border-black/10 dark:border-white/10 rounded-xl text-xs font-medium text-black dark:text-white" />
+          <p className="text-[10px] text-black/50 dark:text-white/50 mt-1">{regime.descricao}</p>
         </div>
 
         {/* Additional municipal / INSS controls */}
@@ -408,7 +417,7 @@ Parecer Técnico: ${confrontation.justificativa}`;
                   {confrontation.justificativa}
                 </p>
                 <div className="text-[11px] font-medium text-red-800 dark:text-red-300 pt-1">
-                  <strong>Fundamentação Legal:</strong> Art. 2º da IN RFB nº 1.234/2012, Art. 63 da Lei nº 4.320/1964 e Macrofunção SIAFI 020314. O órgão público federal responde pelo recolhimento incorreto de tributos retidos.
+                  <strong>Fundamentação Legal:</strong> {regime.norma}, Art. 63 da Lei nº 4.320/1964 e Macrofunção SIAFI 020314. O órgão público federal responde pelo recolhimento incorreto de tributos retidos.
                 </div>
               </div>
             </div>
@@ -450,7 +459,7 @@ Parecer Técnico: ${confrontation.justificativa}`;
             </div>
           </div>
           <span className="text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/40 px-3 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800 shrink-0">
-            Conforme IN RFB 1234/12
+            Conforme {regime.normaCurta}
           </span>
         </div>
       )}
@@ -474,7 +483,7 @@ Parecer Técnico: ${confrontation.justificativa}`;
             <thead className="bg-gray-100/50 dark:bg-white/5 border-b border-black/5 dark:border-white/10 text-[10px] uppercase tracking-wider text-black/50 dark:text-white/50">
               <tr>
                 <th className="p-3.5 font-black">Item de Verificação</th>
-                <th className="p-3.5 font-black">Cálculo Legal Exigido (IN 1234 / Leis)</th>
+                <th className="p-3.5 font-black">Cálculo Legal Exigido ({regime.normaCurta} / Leis)</th>
                 <th className="p-3.5 font-black">Constante no Processo (NF / SIAFI)</th>
                 <th className="p-3.5 font-black">Divergência (R$)</th>
                 <th className="p-3.5 font-black text-right">Diagnóstico de Conformidade</th>
@@ -678,7 +687,7 @@ Parecer Técnico: ${confrontation.justificativa}`;
             Normas de Auditoria de Conformidade Contábil Aplicáveis:
           </div>
           <p className="leading-relaxed">
-            • <strong>IN RFB nº 1.234/2012 (Arts. 2º, 3º e 6º):</strong> É compulsória a retenção de tributos federais no ato de liquidação/pagamento pelos órgãos e autarquias federais, sob pena de responsabilidade funcional e tributária do agente liquidante.<br />
+            • <strong>{regime.norma}:</strong> É compulsória a retenção de tributos federais no ato de liquidação/pagamento pelos órgãos e autarquias federais, sob pena de responsabilidade funcional e tributária do agente liquidante.<br />
             • <strong>Lei nº 4.320/1964 (Art. 63):</strong> A liquidação consiste na verificação do direito adquirido pelo credor, mediante títulos e documentos comprobatórios, com apuração exata da quantia a pagar.<br />
             • <strong>Macrofunção SIAFI 020314 (Conformidade dos Registros de Gestão):</strong> Havendo qualquer divergência de cálculo ou recolhimento a menor na fonte, o Conformista deve emitir registro <strong>COM OCORRÊNCIA</strong> e aplicar a Ocorrência 001.
           </p>

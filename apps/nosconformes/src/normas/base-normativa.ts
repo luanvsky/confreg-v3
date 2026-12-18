@@ -5,12 +5,13 @@
 // Ao atualizar manual ou macrofunção, incremente a versão e revise os trechos.
 
 export const BASE_NORMATIVA = {
-  versao: "2026.2",
+  versao: "2026.3",
   vigenciaConfirmadaEm: "2026-12-16",
   fontes: [
     "Manual de Procedimentos para a Conformidade de Registro de Gestão do IFS 2026, aprovado pela Portaria IFS nº 1.633/2026",
     "Macrofunção SIAFI 020314 — Conformidade de Registro de Gestão (versão 2025)",
-    "IN RFB nº 1.234/2012 (retenções tributárias)",
+    "IN RFB nº 1.234/2012 (retenções até 31/12/2026)",
+    "IN RFB nº 2.356/2026, Anexo X (retenção só IR/CSLL desde 01/01/2027; Comunica SIAFI 2026/4210042)",
   ],
   trechos: [
     {
@@ -54,6 +55,13 @@ export const BASE_NORMATIVA = {
       citacao: "Manual, itens 1.5.1.3 (p. 8), 1.2.3 (p. 7) e roteiro I (p. 30)",
       texto:
         "Não cabe restrição quanto ao conteúdo da descrição pré-formatada de NS, OB e RO gerados por outros sistemas (SCDP, ComprasNet/Contratos, SPIUnet etc.). Descrição da NF divergente da NE por descrição padronizada do fornecedor ou CATMAT/CATSER, claramente justificada e comprovada no processo, não gera restrição. Documentos de ajustes contábeis emitidos por contabilistas: a conformidade se restringe à confirmação da descrição do objeto, salvo habilitação técnica compatível do conformador.",
+    },
+    {
+      id: "retencoes-2027",
+      titulo: "Retenções federais por data do pagamento",
+      citacao: "IN RFB nº 2.356/2026 (DOU 16/12/2026, vigência 01/01/2027), Capítulo III e Anexo X; Comunica SIAFI 2026/4210042",
+      texto:
+        "Pagamentos até 31/12/2026 seguem a IN RFB nº 1.234/2012 (IR, CSLL, Cofins e PIS/Pasep). Pagamentos a partir de 01/01/2027 seguem a IN RFB nº 2.356/2026: retenção apenas de IR e CSLL pelos percentuais do Anexo X (ex.: bens/serviços com materiais 2,2% = IR 1,2% + CSLL 1%, DARF 6147; demais serviços, limpeza, vigilância e locação de mão de obra 5,8% = IR 4,8% + CSLL 1%, DARF 6190). PIS/Pasep e Cofins são substituídos pela CBS e não sofrem retenção na fonte. Não aplicar alíquota com PIS/Cofins a pagamento de 2027, nem omiti-los em pagamento de 2026.",
     },
     {
       id: "reversao",
