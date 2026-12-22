@@ -751,7 +751,7 @@ export function ProcessPdfAnalyzer({
             valorOuConteudo: "Ausente / Campo em branco (Sem carimbo ou assinatura)",
             documentoOrigem: "NF-e nº 10.458 (Verso e anverso)",
             categoria: "Assinaturas",
-            impactoNoParecer: "Motivou a Restrição SIAFI 004: Ausência de ateste formal da execução dos serviços pelo fiscal de contrato (Art. 63, § 2º, III da Lei 4.320/64)."
+            impactoNoParecer: "Motivou a Restrição 002 - Documentação Suporte Inexistente: ausência de ateste formal da execução dos serviços pelo fiscal de contrato (Art. 63, § 2º, III da Lei 4.320/64)."
           },
           {
             campo: "Certidão de Regularidade do FGTS (CRF)",

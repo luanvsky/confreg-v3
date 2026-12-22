@@ -48,15 +48,15 @@ interface TaxCalculatorProps {
 }
 
 function TaxCalculator({ initialAudit, onApplyToForm }: TaxCalculatorProps) {
-  const [processoRef, setProcessoRef] = useState<string>(initialAudit?.processo || '23060.002891/2026-11');
-  const [numeroDocRef, setNumeroDocRef] = useState<string>(initialAudit?.numeroDoc || 'NF-e 000.004.882');
+  const [processoRef, setProcessoRef] = useState<string>(initialAudit?.processo || '');
+  const [numeroDocRef, setNumeroDocRef] = useState<string>(initialAudit?.numeroDoc || '');
   const [tipoDocRef, setTipoDocRef] = useState<DocType>(initialAudit?.tipoDoc || 'DD - Documento de Despesa');
-  const [grossValue, setGrossValue] = useState<number>(initialAudit?.valores?.valorBruto || 48000);
+  const [grossValue, setGrossValue] = useState<number>(initialAudit?.valores?.valorBruto || 0);
   const [selectedRuleBase, setSelectedRule] = useState<TaxRule>(TAX_RULES[2]);
   const [dataPagamento, setDataPagamento] = useState<string>(hojeISO());
   const regime = regimeRetencao(dataPagamento);
   const selectedRule = regraEfetiva(selectedRuleBase, dataPagamento);
-  const [issRate, setIssRate] = useState<number>(5);
+  const [issRate, setIssRate] = useState<number>(0);
   const [issPrecoPublico, setIssPrecoPublico] = useState<number>(0);
   const [inssNormalRate, setInssNormalRate] = useState<number>(0);
   const [inssSpecial, setInssSpecial] = useState<number>(0);
@@ -65,7 +65,7 @@ function TaxCalculator({ initialAudit, onApplyToForm }: TaxCalculatorProps) {
   
   // Valor que veio retido/destacado no processo ou na NF pelo fornecedor/UG
   const [valorRetencaoProcesso, setValorRetencaoProcesso] = useState<number>(
-    initialAudit?.valores?.retencoes !== undefined ? initialAudit.valores.retencoes : 2400
+    initialAudit?.valores?.retencoes !== undefined ? initialAudit.valores.retencoes : 0
   );
   const [copied, setCopied] = useState<boolean>(false);
 
@@ -97,7 +97,8 @@ function TaxCalculator({ initialAudit, onApplyToForm }: TaxCalculatorProps) {
 
   // Confronto: Retenção Devida na Lei vs Retenção Informada no Processo
   const diferencaRetencao = Number((totalRetencoesDevidas - valorRetencaoProcesso).toFixed(2));
-  const temDivergencia = Math.abs(diferencaRetencao) > 0.05;
+  const temCalculo = grossValue > 0;
+  const temDivergencia = temCalculo && Math.abs(diferencaRetencao) > 0.05;
 
   // Cenários para testes rápidos e demonstração
   const carregarCenarioDivergente = () => {
@@ -129,7 +130,7 @@ function TaxCalculator({ initialAudit, onApplyToForm }: TaxCalculatorProps) {
   };
 
   // Parecer Técnico Rígido fundamentado na Lei e nas Normas
-  const parecerTecnicoRigido = temDivergencia
+  const parecerTecnicoRigido = !temCalculo ? 'Informe o valor bruto da nota fiscal para calcular as retenções e ver o resultado do confronto.' : temDivergencia
     ? `PARECER TÉCNICO DE CONFRONTO TRIBUTÁRIO (${regime.norma} e Lei nº 4.320/1964):
 Examinada a documentação fiscal e a liquidação da despesa relativa ao Processo ${processoRef} (${numeroDocRef}), apurou-se que o valor bruto faturado é de R$ ${grossValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.
 Em estrita aplicação das normas tributárias da Instrução Normativa RFB nº 1.234/2012 (Art. 2º e Anexo I - DARF ${selectedRule.darf}) e do código tributário municipal, a retenção legal compulsória na fonte totaliza R$ ${totalRetencoesDevidas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (Retenção Federal: R$ ${federalTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} [IR R$ ${irValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, CSLL R$ ${csllValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, COFINS R$ ${cofinsValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}, PIS R$ ${pisValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}] e ISSQN/Previdência: R$ ${(issValue + inssNormalValue).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}).
@@ -556,7 +557,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
                     <h4 className={`text-base font-black ${temDivergencia ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
                       {temDivergencia 
                         ? 'COM OCORRÊNCIA — OCORRÊNCIA 001 IMPEDITIVA' 
-                        : 'SEM OCORRÊNCIA — CÁLCULOS REGULARES'}
+                        : temCalculo ? 'SEM OCORRÊNCIA — CÁLCULOS REGULARES' : 'AGUARDANDO VALORES — DIGITE O VALOR BRUTO'}
                     </h4>
                   </div>
                 </div>
@@ -566,7 +567,7 @@ Examinada a documentação fiscal e a liquidação do Processo ${processoRef} ($
                     ? 'bg-red-600 text-white shadow-sm' 
                     : 'bg-emerald-600 text-white'
                 }`}>
-                  {temDivergencia ? 'Ocorrência 001 Aplicável' : 'Conforme a Lei'}
+                  {temDivergencia ? 'Ocorrência 001 Aplicável' : temCalculo ? 'Conforme a Lei' : 'Sem resultado ainda'}
                 </span>
               </div>
 
@@ -769,7 +770,7 @@ export default function App() {
   const statusOf = (id: string): ChecklistStatus => checklist[id] || 'nao-verificado';
   const naoVerificados = checklistItems.filter(i => statusOf(i.id) === 'nao-verificado');
   const naoConformes = checklistItems.filter(i => statusOf(i.id) === 'nao-conforme');
-  const conferidos = checklistItems.length - naoVerificados.length;
+  const conferidos = checklistItems.filter(i => statusOf(i.id) !== 'nao-verificado').length; // não conforme também é conferido
   const progressoConferencia = checklistItems.length ? Math.round((conferidos / checklistItems.length) * 100) : 0;
 
   // Fase 1: a decisão precisa estar sustentada pelo checklist.
@@ -964,16 +965,16 @@ export default function App() {
 
             <nav className="flex bg-white/10 p-1 rounded-full border border-white/10 flex-wrap gap-1 sm:gap-0">
             <button 
-              onClick={() => setView('form')}
-              className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 min-h-[44px] rounded-full text-sm font-bold transition-all ${view === 'form' ? 'bg-[#00FF00] text-black shadow-lg shadow-[#00FF00]/20' : 'text-white/60 hover:text-white hover:bg-white/5'}`}
-            >
-              <PlusCircle className="w-4 h-4" /> 2 · Conferir
-            </button>
-            <button 
               onClick={() => setView('pdf-analyzer')}
               className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 min-h-[44px] rounded-full text-sm font-bold transition-all ${view === 'pdf-analyzer' ? 'bg-[#00FF00] text-black shadow-lg shadow-[#00FF00]/20' : 'text-white/60 hover:text-white hover:bg-white/5'}`}
             >
               <FileText className="w-4 h-4" /> 1 · Enviar PDF
+            </button>
+            <button 
+              onClick={() => setView('form')}
+              className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 min-h-[44px] rounded-full text-sm font-bold transition-all ${view === 'form' ? 'bg-[#00FF00] text-black shadow-lg shadow-[#00FF00]/20' : 'text-white/60 hover:text-white hover:bg-white/5'}`}
+            >
+              <PlusCircle className="w-4 h-4" /> 2 · Conferir
             </button>
             <button 
               onClick={() => setView('calculator')}
