@@ -64,7 +64,66 @@ function verificarAuditPosIA(audit: any, extractedText: string) {
   return audit;
 }
 
-function runExpertRuleAudit(
+
+// P0 (22/12/2026): o veredito é do motor determinístico (pré-parecer).
+// extrairMetadadosProcesso só extrai metadados; IA não pode contradizer o motor.
+const TITULOS_CODIGO: Record<string, string> = {
+  "001": "001 - Documentação Suporte Inadequada",
+  "002": "002 - Ausência de Documentação Suporte",
+  "003": "003 - Documento Não Autorizado",
+};
+function aplicarVereditoDeterministico(audit: any, pre: any) {
+  if (!pre) {
+    audit.resultado = "PENDENTE DE INSTRUÇÃO";
+    audit.restricoesDetectadas = [];
+    audit.parecerConclusivo = "Motor determinístico indisponível: não há evidência positiva para decidir. Não registre SEM OCORRÊNCIA; envie o PDF do processo gerado no SEI e analise novamente.";
+    audit.sugestaoConformista = "Pendência bloqueante: reanalisar com o PDF completo do SEI antes de qualquer registro.";
+    return audit;
+  }
+  audit.preParecerDeterministico = pre;
+  const parecer = String(pre.parecer || "");
+  audit.resultado = /COM RESTRI/i.test(parecer) ? "COM OCORRÊNCIA"
+    : /PENDENTE/i.test(parecer) ? "PENDENTE DE INSTRUÇÃO" : "SEM OCORRÊNCIA";
+  audit.restricoesDetectadas = (pre.achados || []).map((a: any) => ({
+    codigo: TITULOS_CODIGO[a.codigo] || TITULOS_CODIGO["001"],
+    titulo: a.titulo,
+    descricao: a.detalhe,
+    severidade: "Grave",
+    trechoEvidencia: (a.evidencias || []).join(" | ") || a.norma || "",
+    acaoRecomendada: "Sanear ou justificar nos autos antes do registro; conferir o achado no pré-parecer determinístico.",
+  }));
+  const tem = (re: RegExp) => (pre.documentos || []).some((d: any) => re.test(d.papel || ""));
+  const confBate = (pre.conferencias || []).some((c: any) => c.bate && !c.estimado);
+  const confDiv = (pre.conferencias || []).some((c: any) => !c.bate && !c.estimado);
+  audit.checklistAvaliado = [
+    { item: "Documento hábil identificado", status: tem(/documento_habil/) ? "CONFORME" : "NÃO CONFORME", observacao: tem(/documento_habil/) ? "Documento hábil localizado na árvore do processo." : "Nenhum documento hábil identificado (código 002)." },
+    { item: "Confronto hábil x liquidação/pagamento", status: confDiv ? "NÃO CONFORME" : confBate ? "CONFORME" : "NÃO VERIFICADO", observacao: confDiv ? "Divergência de valores detectada (código 001)." : confBate ? "Valores conferem entre hábil e liquidação/pagamento." : "Conferência não realizada: sem evidência positiva." },
+    { item: "Despacho de autorização assinado", status: tem(/despacho_autorizacao/) ? "CONFORME" : "NÃO CONFORME", observacao: tem(/despacho_autorizacao/) ? "Autorização localizada; confira assinatura no pré-parecer." : "Autorização não localizada (código 003)." },
+    { item: "Pendências de instrução", status: audit.resultado === "PENDENTE DE INSTRUÇÃO" ? "NÃO VERIFICADO" : "CONFORME", observacao: (pre.pendencias || []).join(" ") || pre.motivo || "" },
+  ];
+  if (typeof pre.valorTotal === "number") {
+    audit.valores = { ...(audit.valores || {}), valorBruto: pre.valorTotal, valorLiquido: pre.valorTotal, detalheRetencoes: audit.valores?.detalheRetencoes || "" };
+  }
+  audit.parecerConclusivo = pre.motivo || audit.parecerConclusivo;
+  audit.sugestaoConformista = audit.resultado === "SEM OCORRÊNCIA"
+    ? "Registrar Conformidade de Gestão SEM RESTRIÇÃO no SIAFI, após conferência do conformador."
+    : audit.resultado === "COM OCORRÊNCIA"
+      ? `Registrar Conformidade COM RESTRIÇÃO (código(s) ${[...new Set(audit.restricoesDetectadas.map((r: any) => r.codigo.slice(0, 3)))].join(", ")}) e notificar o setor responsável.`
+      : "Pendência bloqueante: não registre SEM OCORRÊNCIA. Complete a instrução/conferência indicada e analise novamente.";
+  audit.confiancaAnalise = "Motor determinístico (pré-parecer) como decisor — P0";
+  if (audit.parecerTecnicoEstruturado) {
+    audit.parecerTecnicoEstruturado.conclusaoEEncaminhamento = audit.parecerConclusivo;
+    audit.parecerTecnicoEstruturado.registroSugerido = audit.resultado;
+    audit.parecerTecnicoEstruturado.inconsistenciasDetectadas = audit.restricoesDetectadas.map((r: any) => ({
+      item: r.titulo, tipoInconsistencia: "MATERIAL", descricao: r.descricao,
+      fundamentacaoLegal: "Macrofunção SIAFI 020314", impactoRisco: "IMPEDITIVO",
+      acaoSaneadoraOuJustificativa: r.acaoRecomendada,
+    }));
+  }
+  return audit;
+}
+
+function extrairMetadadosProcesso(
   extractedText: string,
   fileName: string,
   cleanBase64: string,
@@ -923,13 +982,13 @@ app.post(["/api/analyze-process-pdf", "/analyze-process-pdf"], async (req, res) 
     } catch (motorErr) {
       console.warn("Motor determinístico indisponível nesta análise:", motorErr);
     }
-    const anexarPreParecer = (audit: any) => { if (preParecer) audit.preParecerDeterministico = preParecer; return audit; };
+    const anexarPreParecer = (audit: any) => aplicarVereditoDeterministico(audit, preParecer);
 
     const apiKey = process.env.GEMINI_API_KEY;
     // Forma sem IA: nunca chama provedor externo, mesmo se houver chave no servidor.
     if (analysisMode === "sem-ia" || !apiKey) {
       console.log(analysisMode === "sem-ia" ? "Análise sem IA solicitada. Executando somente regras determinísticas..." : "GEMINI_API_KEY não configurada. Executando Auditoria Especialista Dinâmica...");
-      const contingencyAudit = runExpertRuleAudit(
+      const contingencyAudit = extrairMetadadosProcesso(
         extractedText,
         fileName || "processo.pdf",
         cleanBase64,
@@ -1292,7 +1351,7 @@ Para cada documento relevante da árvore do processo:
         });
       } catch (dsErr: any) {
         console.warn(`[DeepSeek Harness] Falha na chamada ao modelo ${targetModel} (${dsErr.message}). Acionando contingência especializada...`);
-        const contingencyAudit = runExpertRuleAudit(
+        const contingencyAudit = extrairMetadadosProcesso(
           extractedText,
           fileName || "processo.pdf",
           cleanBase64,
@@ -1378,7 +1437,7 @@ Para cada documento relevante da árvore do processo:
     // Fallback contingencial dinâmico se a API estiver fora do ar
     if (!response || !response.text) {
       console.log("Modelos de IA indisponíveis momentaneamente. Executando Motor Especialista Dinâmico com isolamento estrito...");
-      const contingencyAudit = runExpertRuleAudit(
+      const contingencyAudit = extrairMetadadosProcesso(
         extractedText,
         fileName || "processo.pdf",
         cleanBase64,

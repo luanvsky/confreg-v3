@@ -8,12 +8,12 @@ export interface PdfExportData {
   tipoDoc: string;
   conformista: string;
   dataRegistro: string;
-  resultado: 'SEM OCORRÊNCIA' | 'COM OCORRÊNCIA';
+  resultado: 'SEM OCORRÊNCIA' | 'COM OCORRÊNCIA' | 'PENDENTE DE INSTRUÇÃO';
   restricoes: string[];
   observacaoOuParecer: string;
   checklistItens: Array<{
     item: string;
-    status: 'CONFORME' | 'NÃO CONFORME' | 'NÃO SE APLICA' | 'SIM' | 'NÃO';
+    status: 'CONFORME' | 'NÃO CONFORME' | 'NÃO SE APLICA' | 'NÃO VERIFICADO' | 'SIM' | 'NÃO';
     observacao?: string;
   }>;
   favorecido?: string;

@@ -65,7 +65,7 @@ export interface Analysis {
   processo: string;
   numeroDoc: string;
   tipoDoc: DocType;
-  resultado: "SEM OCORRÊNCIA" | "COM OCORRÊNCIA";
+  resultado: "SEM OCORRÊNCIA" | "COM OCORRÊNCIA" | "PENDENTE DE INSTRUÇÃO";
   checklist: Record<string, ChecklistStatus | boolean>;
   evidencias?: Record<string, string>;
   restricoes: string[];
@@ -544,7 +544,7 @@ export interface ProcessRestriction {
 
 export interface ProcessChecklistItem {
   item: string;
-  status: "CONFORME" | "NÃO CONFORME" | "NÃO SE APLICA";
+  status: "CONFORME" | "NÃO CONFORME" | "NÃO SE APLICA" | "NÃO VERIFICADO";
   observacao: string;
 }
 
@@ -618,7 +618,7 @@ export interface ParecerTecnicoConformista {
   analiseDocumentosSiafi: string;
   analiseEscritaObservacoesContabeis: string;
   conclusaoEEncaminhamento: string;
-  registroSugerido: "SEM OCORRÊNCIA" | "COM OCORRÊNCIA";
+  registroSugerido: "SEM OCORRÊNCIA" | "COM OCORRÊNCIA" | "PENDENTE DE INSTRUÇÃO";
   normasAplicaveis?: NormaAplicavelAuditada[];
   inconsistenciasDetectadas?: InconsistenciaAuditada[];
   auditoriaSiafiProfunda?: AuditoriaSiafiProfunda;
@@ -675,7 +675,7 @@ export interface ProcessAuditResult {
     valorLiquido: number;
     detalheRetencoes?: string;
   };
-  resultado: "SEM OCORRÊNCIA" | "COM OCORRÊNCIA";
+  resultado: "SEM OCORRÊNCIA" | "COM OCORRÊNCIA" | "PENDENTE DE INSTRUÇÃO";
   conclusaoMacrofuncao?: "Sem Restrição" | "Com Restrição" | "Pendente de Instrução";
   restricoesDetectadas: ProcessRestriction[];
   checklistAvaliado: ProcessChecklistItem[];

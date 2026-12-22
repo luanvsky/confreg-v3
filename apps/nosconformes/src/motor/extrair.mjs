@@ -193,51 +193,77 @@ export async function extrairBuffers (entradas) {
   return { extracao, paginas }
 }
 
-/** Extração a partir de texto já extraído (sem PDF): uma página sintética. */
+/** Extração a partir de texto já extraído (sem PDF).
+ *  P0: respeita marcadores "Fim da página N" da extração no navegador;
+ *  sem marcadores, marca textoSemPaginas para o motor declarar PENDENTE
+ *  em vez de decidir sobre uma página sintética única. */
 export async function extrairTexto (texto, nome = 'processo.txt') {
-  const paginas = [{ arquivo: nome, num: 1, texto: String(texto || '') }]
-  const textoTotal = paginas[0].texto
-  const valores = []
-  const linhas = textoTotal.split('\n')
-  for (const linha of linhas) {
-    const re = new RegExp(RE_DINHEIRO.source, RE_DINHEIRO.flags)
-    let m
-    while ((m = re.exec(linha)) !== null) {
-      valores.push({ bruto: m[1], numero: paraNumero(m[1]), comSimbolo: true, pagina: 1, arquivo: nome, linha: linha.trim().slice(0, 220) })
+  const bruto = String(texto || '')
+  const partes = bruto.split(/Fim da p[aá]gina\s+(\d+)/i)
+  let paginas
+  let textoSemPaginas = false
+  if (partes.length > 2) {
+    paginas = []
+    for (let i = 1; i < partes.length; i += 2) {
+      paginas.push({ arquivo: nome, num: Number(partes[i]), texto: partes[i - 1] || '' })
     }
+    const resto = partes[partes.length - 1]
+    if (resto && resto.trim()) paginas.push({ arquivo: nome, num: paginas.length + 1, texto: resto })
+  } else {
+    textoSemPaginas = true
+    paginas = [{ arquivo: nome, num: 1, texto: bruto }]
+  }
+  const textoTotal = paginas.map((p) => p.texto).join('\n')
+  const valores = []
+  const numerosCrus = []
+  const assinaturas = []
+  for (const pg of paginas) {
+    for (const linha of pg.texto.split('\n')) {
+      const ocupado = []
+      const re = new RegExp(RE_DINHEIRO.source, RE_DINHEIRO.flags)
+      let m
+      while ((m = re.exec(linha)) !== null) {
+        ocupado.push([m.index, m.index + m[0].length])
+        valores.push({ bruto: m[1], numero: paraNumero(m[1]), comSimbolo: true, pagina: pg.num, arquivo: nome, linha: linha.trim().slice(0, 220) })
+      }
+      const re2 = new RegExp(RE_NUMERO_SEM_SIMBOLO.source, RE_NUMERO_SEM_SIMBOLO.flags)
+      while ((m = re2.exec(linha)) !== null) {
+        if (ocupado.some(([a, b]) => m.index >= a && m.index < b)) continue
+        numerosCrus.push({ bruto: m[0], numero: paraNumero(m[0]), comSimbolo: false, pagina: pg.num, arquivo: nome, linha: linha.trim().slice(0, 220) })
+      }
+    }
+    const ra = new RegExp(RE_ASSINATURA.source, RE_ASSINATURA.flags)
+    let ma
+    while ((ma = ra.exec(pg.texto)) !== null) assinaturas.push({ quem: ma[1].trim(), pagina: pg.num, arquivo: nome, contexto: '' })
   }
   const mapaArvore = new Map()
-  {
+  for (const pg of paginas) {
     const r = new RegExp(RE_RODAPE.source, RE_RODAPE.flags)
-    let m
-    while ((m = r.exec(textoTotal)) !== null) {
-      const numero = m[2]
-      const tipo = m[1].replace(/[(\s-]+$/, '').trim()
-      if (!mapaArvore.has(numero)) mapaArvore.set(numero, { numero, tipo: '', paginas: [1] })
-      const d = mapaArvore.get(numero)
-      if (tipo.length > d.tipo.length) d.tipo = tipo
-    }
-  }
-  const assinaturas = []
-  {
-    const r = new RegExp(RE_ASSINATURA.source, RE_ASSINATURA.flags)
-    let m
-    while ((m = r.exec(textoTotal)) !== null) assinaturas.push({ quem: m[1].trim(), pagina: 1, arquivo: nome, contexto: '' })
+    let m; let ultimo = null
+    while ((m = r.exec(pg.texto)) !== null) ultimo = m
+    if (!ultimo) continue
+    const numero = ultimo[2]
+    const tipo = ultimo[1].replace(/[(\s-]+$/, '').trim()
+    if (!mapaArvore.has(numero)) mapaArvore.set(numero, { numero, tipo: '', paginas: [] })
+    const d = mapaArvore.get(numero)
+    d.paginas.push(pg.num)
+    if (tipo.length > d.tipo.length) d.tipo = tipo
   }
   return {
     extracao: {
       geradoEm: new Date().toISOString(),
-      arquivos: [{ nome, bytes: textoTotal.length, paginas: 1, chars: textoTotal.length, escaneadas: [], erro: null }],
+      arquivos: [{ nome, bytes: textoTotal.length, paginas: paginas.length, chars: textoTotal.length, escaneadas: [], erro: null }],
       processos: unicos(RE_PROCESSO, textoTotal),
       siafi: unicos(RE_SIAFI, textoTotal),
       documentosSei: [],
       cnpjs: unicos(RE_CNPJ, textoTotal),
-      arvore: [...mapaArvore.values()],
-      paginasSemRodape: mapaArvore.size ? [] : [1],
+      arvore: [...mapaArvore.values()].sort((a, b) => a.paginas[0] - b.paginas[0]),
+      paginasSemRodape: paginas.filter((pg) => !new RegExp(RE_RODAPE.source, RE_RODAPE.flags).test(pg.texto)).map((pg) => pg.num),
       valores,
-      numerosCrus: [],
+      numerosCrus,
       assinaturas,
-      datas: [],
+      datas: unicos(RE_DATA, textoTotal).map((d) => ({ br: d, iso: d.slice(6) + '-' + d.slice(3, 5) + '-' + d.slice(0, 2) })),
+      textoSemPaginas,
     },
     paginas,
   }

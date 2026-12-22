@@ -218,6 +218,7 @@ function conferirValores (docs) {
       })
       if (!bate && !estimado) {
         divergencias.push({
+          codigo: '001',
           titulo: 'Divergência de valores entre documento hábil e ' +
             (outro.papel === 'pagamento' ? 'pagamento' : 'liquidação'),
           detalhe: 'O documento hábil (' + base.tipo + ' ' + base.numero + ') registra R$ ' +
@@ -243,6 +244,7 @@ function conferirInstrucao (docs, extracao) {
   const temHabil = docs.some((d) => d.papel === 'documento_habil')
   if (!temHabil) {
     achados.push({
+      codigo: '002',
       titulo: 'Ausência de documento hábil',
       norma: 'Manual da Conformidade IFS, item 1.5.2.2 (p. 7) e Macrofunção SIAFI 020314, item 2.6.2.2 (p. 2)',
       detalhe: 'Não foi identificada planilha de pagamento, nota fiscal, fatura, recibo, RMA ou RMB ' +
@@ -254,6 +256,7 @@ function conferirInstrucao (docs, extracao) {
   const temAutorizacao = docs.some((d) => d.papel === 'despacho_autorizacao')
   if (!temAutorizacao && docs.length) {
     achados.push({
+      codigo: '003',
       titulo: 'Ausência de despacho de autorização',
       norma: 'Manual, item 1.5.2.4 (p. 7): "registro de documento não autorizado pelos responsáveis por atos e fatos de gestão"',
       detalhe: 'Não foi localizado despacho com autorização expressa ("autorizo") da despesa. ' +
@@ -267,6 +270,7 @@ function conferirInstrucao (docs, extracao) {
   const pago = docs.some((d) => d.papel === 'pagamento')
   if (pago && !liquida) {
     achados.push({
+      codigo: '001',
       titulo: 'Pagamento sem liquidação identificada',
       norma: 'Manual, item 1.5.2.3 (p. 7) e Macrofunção, item 2.6.2.3 (p. 2): registro que não espelha os atos e fatos de gestão',
       detalhe: 'Há registro de pagamento (Ordem Bancária/comprovante) sem a correspondente ' +
@@ -280,6 +284,7 @@ function conferirInstrucao (docs, extracao) {
     d.papelBase === 'despacho' && !d.soImagem && d.assinaturas.length === 0)
   for (const d of despachosSemAssinatura) {
     achados.push({
+      codigo: '003',
       titulo: 'Despacho sem assinatura eletrônica',
       norma: 'Manual, item 1.5.1.1 (p. 7): documentação sob forma eletrônica com certificação digital ICP-Brasil',
       detalhe: 'O ' + d.tipo + ' ' + d.numero + ' (páginas ' + d.paginas.join(', ') +
@@ -372,6 +377,7 @@ export function montarParecer (extracao, paginas) {
       valorTotal: null,
       documentos: [],
       achados: [{
+        codigo: '002',
         titulo: 'Árvore do processo não reconstruída',
         detalhe: 'Nenhuma página traz o rodapé padrão do SEI. O PDF pode ser uma digitalização ' +
           'integral ou um documento avulso. Sem a árvore não há análise possível — envie o ' +
@@ -437,15 +443,32 @@ export function montarParecer (extracao, paginas) {
     }
   })
 
+  /* P0: SEM só com evidência positiva. Ausência de evidência = PENDENTE. */
+  const pendencias = []
+  const habilComValor = docs.filter((d) => d.papel === 'documento_habil' && d.referencia !== null)
+  const autorizacaoAssinada = docs.some((d) => d.papel === 'despacho_autorizacao' && d.assinaturas.length > 0)
+  const conferenciaPositiva = conferencias.some((c) => c.bate && !c.estimado)
+  if (extracao.textoSemPaginas) pendencias.push('Texto sem páginas estruturadas: não é possível atribuir valores e assinaturas a cada documento. Envie o PDF do processo gerado no SEI.')
+  if (!habilComValor.length && docs.some((d) => d.papel === 'documento_habil')) pendencias.push('Documento hábil sem valor de referência legível: conferência de valores não realizada.')
+  if (habilComValor.length && !conferencias.length) pendencias.push('Sem liquidação/pagamento com valor para confrontar com o documento hábil: conferência não realizada.')
+  if (conferencias.some((c) => !c.bate && c.estimado)) pendencias.push('Divergência com valor estimado (sem linha de total/valor): não conclusiva, exige conferência manual dos valores.')
+  if (docs.some((d) => d.papel === 'despacho_autorizacao') && !autorizacaoAssinada) pendencias.push('Despacho de autorização sem assinatura eletrônica localizada.')
+  const evidenciaPositiva = habilComValor.length > 0 && conferenciaPositiva && autorizacaoAssinada && !extracao.textoSemPaginas
+
   /* Parecer final */
   let parecer = 'SEM RESTRIÇÃO'
   let motivo = 'Os valores conferem entre documento hábil, liquidação e pagamento, e o fluxo de ' +
     'autorização está instruído e assinado.'
 
   const impedimento = emImagem.length > 0
-  if (achados.length > 0) {
+  if (achados.length > 0 && !extracao.textoSemPaginas) {
     parecer = 'COM RESTRIÇÃO'
     motivo = achados.length + ' achado(s) material(is): ' + achados.map((a) => a.titulo).join('; ') + '.'
+  } else if (pendencias.length > 0 || !evidenciaPositiva) {
+    parecer = 'PENDENTE DE INSTRUÇÃO'
+    motivo = 'Não há evidência positiva suficiente para SEM RESTRIÇÃO: ' +
+      (pendencias.length ? pendencias.join(' ') : 'conferências essenciais não realizadas.') +
+      ' Não registre SEM OCORRÊNCIA enquanto houver pendência.'
   } else if (impedimento) {
     parecer = 'PENDENTE DE INSTRUÇÃO'
     motivo = 'As verificações por texto passaram, mas ' +
@@ -464,6 +487,8 @@ export function montarParecer (extracao, paginas) {
     documentos,
     arvore: docs.map((d) => ({ numero: d.numero, tipo: d.tipo, paginas: d.paginas, papel: d.papel })),
     conferencias,
+    pendencias,
+    evidenciaPositiva,
     achados,
     observacoes,
     siafi: extracao.siafi,

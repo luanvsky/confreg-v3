@@ -769,7 +769,7 @@ export function ProcessPdfAnalyzer({
           }
         ],
         parecerConclusivo: 'Trata-se de processo de pagamento referente à prestação de serviços continuados de limpeza e conservação predial. Em exame preliminar de conformidade de registro de gestão fundamentado na Macrofunção SIAFI 020314 e Portaria IFS nº 1.633/2026, identificaram-se óbices que impedem a conformidade regular sem saneamento prévio: ausência de ateste formal na NF-e e certidão CRF vencida. Recomenda-se registrar CONFORMIDADE COM OCORRÊNCIA no SIAFI e notificar o setor demandante para juntada dos documentos pendentes.',
-        sugestaoConformista: 'Registrar no SIAFI a Conformidade Diária COM OCORRÊNCIA (Restrições 004 e 006) e diligenciar o gestor do contrato.',
+        sugestaoConformista: 'Registrar no SIAFI a Conformidade Diária COM OCORRÊNCIA (códigos 001/002/003, conforme o achado) e diligenciar o gestor do contrato.',
         confiancaAnalise: 'Alta (98%)'
       });
     } else {
