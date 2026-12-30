@@ -52,6 +52,7 @@ import { MODELOS_ABERTOS, FAMILIAS_MODELOS_ABERTOS } from '../modelos-ia';
 import { GlobalAiConfig } from './GlobalSettingsModal';
 import { VEREDITO_LEIGO, estadoLeigo, codigoLeigo, vereditoDe } from '../i18n-leigo';
 import { GuidedProcessLookup, AvisosFluxoGuiado } from './GuidedProcessLookup';
+import { AnaliseDetalhada } from './AnaliseDetalhada';
 
 interface ProcessPdfAnalyzerProps {
   conformistaPadrao: string;
@@ -1809,6 +1810,10 @@ export function ProcessPdfAnalyzer({
                     {r.acaoRecomendada && <p className="mt-1"><strong>Como corrigir:</strong> {r.acaoRecomendada}</p>}
                   </div>))}
               </div>); })()}
+
+              {auditResult.preParecerDeterministico && (
+                <AnaliseDetalhada pre={auditResult.preParecerDeterministico} />
+              )}
 
               <details className="rounded-2xl border border-black/10 dark:border-white/15 p-3">
                 <summary className="cursor-pointer text-base font-black py-2">Ver detalhes técnicos</summary>

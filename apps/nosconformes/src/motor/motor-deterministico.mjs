@@ -14,6 +14,8 @@
  * =====================================================================
  */
 
+import { analiseDetalhada } from './analise-detalhada.mjs'
+
 /* ---------------------------------------------------------------- papéis
    O rodapé do SEI já diz o tipo de cada documento. Aqui traduzimos o tipo
    para o PAPEL que ele cumpre no fluxo de pagamento. */
@@ -396,7 +398,11 @@ export function montarParecer (extracao, paginas) {
   const { achados: achadosInstrucao, observacoes, emImagem } = conferirInstrucao(docs, extracao)
 
   const textoTotal = docs.map((d) => d.texto).join('\n')
-  const achados = [...achadosInstrucao, ...divergencias]
+  /* Camada detalhada determinística: inventário com evidência, aritmética
+     de retenções, divergências cadastrais/competência e segregação. */
+  const detalhada = analiseDetalhada(docs)
+  observacoes.push(...detalhada.observacoes)
+  const achados = [...achadosInstrucao, ...divergencias, ...detalhada.achados]
 
   /* Objeto e valor total */
   let objeto = 'não identificado no processo'
@@ -487,6 +493,23 @@ export function montarParecer (extracao, paginas) {
     documentos,
     arvore: docs.map((d) => ({ numero: d.numero, tipo: d.tipo, paginas: d.paginas, papel: d.papel })),
     conferencias,
+    analiseDetalhada: {
+      inventario: detalhada.inventario,
+      conferencias: detalhada.conferencias,
+      divergencias: detalhada.achados,
+      limite: 'Esta análise enxerga só o PDF/texto público enviado. Documentos internos ou restritos do SEI não entram: o que depender deles aparece como “falta conferir”.',
+    },
+    parecerEstruturado: {
+      resultado: parecer,
+      porDocumento: documentos.map((d) => ({
+        numero: d.numero, tipo: d.tipo,
+        resultado: d.resultado === 'COM RESTRIÇÃO' ? 'problema' : (d.emImagem ? 'falta conferir' : 'certo'),
+        ocorrencia: d.ocorrencia || '', observacoes: d.observacoes || '',
+      })),
+      recomendacao: achados.length
+        ? 'Diligência/ajuste antes de concluir o registro: ' + achados.map((a) => a.recomendacao || a.titulo).join(' ')
+        : (parecer === 'SEM RESTRIÇÃO' ? 'Pode registrar sem ocorrência.' : 'Conferir as pendências nomeadas antes de registrar.'),
+    },
     pendencias,
     evidenciaPositiva,
     achados,

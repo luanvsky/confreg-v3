@@ -693,9 +693,11 @@ export interface ProcessAuditResult {
     motivo: string;
     objeto?: string;
     valorTotal?: number | null;
-    achados?: { titulo: string; detalhe: string }[];
+    achados?: { titulo: string; detalhe: string; codigo?: string; recomendacao?: string }[];
     observacoes?: string[];
     ressalva?: string;
+    analiseDetalhada?: any;
+    parecerEstruturado?: any;
   };
   verificacaoPosIA?: {
     resumo: string;
