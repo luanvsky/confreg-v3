@@ -1005,29 +1005,18 @@ export function ProcessPdfAnalyzer({
               Envie o PDF público do processo
             </h2>
             <p className="mt-3 text-base sm:text-lg text-white/85 leading-relaxed">
-              O sistema confere por regras fixas, sem IA externa, e mostra em linguagem simples
-              o que encontrou, o que falta e o que você precisa fazer. Quem decide é você.
+              A gente confere e mostra, em linguagem simples, o que está certo, o que falta e o que fazer. Quem decide é você.
             </p>
-            <ul className="mt-5 flex flex-wrap gap-2 text-sm font-semibold text-white/85" aria-label="Garantias da conferência">
-              {['Sem IA externa', 'Só a parte pública', 'Quem decide é você'].map((item) => (
-                <li key={item} className="rounded-full border border-white/20 bg-white/5 px-3 py-1.5">{item}</li>
-              ))}
-            </ul>
           </div>
           <div className="lg:col-span-5 min-w-0 rounded-2xl border border-white/15 bg-white/5 p-5" aria-label="Exemplos prontos com dados fictícios">
             <p className="text-base font-bold">Sem arquivo agora?</p>
             <p className="mt-1 text-sm text-white/70 leading-relaxed">
-              Teste com um exemplo fictício e veja o resultado na hora:
+              Veja como fica o resultado:
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
           {([
-            { caso: 'sem_restricao', rotulo: 'Está tudo certo' },
-            { caso: 'com_restricao', rotulo: 'Tem um problema' },
-            { caso: 'unir_poco_redondo', rotulo: 'UNIR Poço Redondo' },
-            { caso: 'taxas_crea', rotulo: 'CREA-SE' },
-            { caso: 'mulheres_mil', rotulo: 'Mulheres Mil' },
-            { caso: 'auxilio_estudantil', rotulo: 'Auxílio Estudantil' },
-            { caso: 'divergencia_calculo', rotulo: 'Divergência de cálculo' },
+            { caso: 'sem_restricao', rotulo: 'Exemplo: está tudo certo' },
+            { caso: 'com_restricao', rotulo: 'Exemplo: tem um problema' },
           ] as const).map((ex) => (
             <button key={ex.caso} type="button" onClick={() => loadDemoCase(ex.caso)}
               className="min-h-[44px] px-3.5 py-2 rounded-full border border-white/25 bg-white/5 text-sm font-semibold text-white/90 hover:bg-white/15 hover:border-white/50 active:scale-[0.98] transition-all">
@@ -1090,7 +1079,7 @@ export function ProcessPdfAnalyzer({
                     : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white'
                 }`}
               >
-                <FileText className="w-3.5 h-3.5" /> Colar Texto / Peças
+                <FileText className="w-3.5 h-3.5" /> Colar texto
               </button>
             </div>
 
@@ -1155,7 +1144,7 @@ export function ProcessPdfAnalyzer({
                       Clique aqui para escolher o PDF
                     </div>
                     <p className="text-sm text-black/65 dark:text-white/70 leading-relaxed max-w-sm mx-auto">
-                      Envie só o PDF público, baixado da Pesquisa Pública sem login (passo a passo acima). Não envie PDF baixado da sua conta do SEI. Também pode arrastar o arquivo para cá.
+                      Só o PDF público, baixado sem login. Nunca o da sua conta do SEI.
                     </p>
                   </div>
                 )}
@@ -1165,7 +1154,7 @@ export function ProcessPdfAnalyzer({
               <div className="space-y-2 flex flex-1 flex-col">
                 <div className="flex items-center justify-between">
                   <label className="text-[10px] uppercase font-black text-black/40 dark:text-white/40 tracking-wider">
-                    Texto / Peças dos Autos do Processo SEI
+                    Texto do processo
                   </label>
                   {pastedText && (
                     <button
@@ -1184,7 +1173,7 @@ export function ProcessPdfAnalyzer({
                     setPastedText(e.target.value);
                     if (auditResult) setAuditResult(null);
                   }}
-                  placeholder="Cole aqui o texto completo ou trechos dos autos do SEI (Despacho inicial, Planilha de cálculo de valores, Nota de Empenho, Nota de Sistema/Liquidação, Ordem Bancária, etc.)..."
+                  placeholder="Cole aqui o texto público do processo..."
                   className="w-full flex-1 min-h-[220px] p-3 bg-gray-50 dark:bg-[#202326] border border-black/10 dark:border-white/10 rounded-xl text-xs font-mono text-black dark:text-white placeholder-black/30 dark:placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-[#00FF00]/50 resize-y"
                 />
                 <p className="text-[9px] text-black/40 dark:text-white/40">
@@ -1195,6 +1184,9 @@ export function ProcessPdfAnalyzer({
 
             {/* Optional Settings */}
             <div className="grid gap-4 sm:grid-cols-2 pt-4 border-t border-black/10 dark:border-white/10">
+              <details className="sm:col-span-2">
+                <summary className="cursor-pointer text-sm font-bold text-black/60 dark:text-white/60">Nome e tipo de documento (opcional)</summary>
+                <div className="mt-3 grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-sm font-bold text-black/70 dark:text-white/70 block mb-1.5">
                   Seu nome <span className="font-normal text-black/50 dark:text-white/50">(opcional)</span>
@@ -1227,6 +1219,8 @@ export function ProcessPdfAnalyzer({
                   <option value="NS - Nota de Sistema" className="dark:bg-[#16181A] dark:text-white">NS - Nota de Sistema</option>
                 </select>
               </div>
+                </div>
+              </details>
 
               {/* Seleção do Motor de Inteligência Artificial / LLM */}
               <div className="sm:col-span-2 space-y-3 rounded-2xl border border-black/10 dark:border-white/10 p-4">
@@ -1235,30 +1229,6 @@ export function ProcessPdfAnalyzer({
                     <Cpu className="w-5 h-5 text-black/70 dark:text-white/70" />
                     Como você quer conferir?
                   </label>
-                  <div className="flex items-center gap-2">
-                    {onOpenGlobalSettings && (
-                      <button
-                        type="button"
-                        onClick={onOpenGlobalSettings}
-                        className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
-                        title="Abrir painel de configurações globais de IA"
-                      >
-                        <Settings className="w-3 h-3" />
-                        <span>Painel Global</span>
-                      </button>
-                    )}
-                    {llmProvider === 'deepseek' && (
-                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                        isHarnessOnline 
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' 
-                          : isDeepseekConfigured 
-                          ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30'
-                          : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30'
-                      }`}>
-                        {isHarnessOnline ? 'Harness Online' : isDeepseekConfigured ? 'Harness Configurado' : 'Não configurado'}
-                      </span>
-                    )}
-                  </div>
                 </div>
 
                 {/* Forma de análise: sem IA é o padrão; com IA só por escolha explícita */}
@@ -1280,7 +1250,7 @@ export function ProcessPdfAnalyzer({
                 </div>
                 {analysisMode === 'sem-ia' ? (
                   <p className="text-sm leading-relaxed text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-xl px-3 py-2">
-                    <strong>Recomendado e padrão:</strong> confere documentos, valores, assinaturas e pendências por regras fixas. Nada do processo é enviado para IA externa. É este resultado que vale como veredito.
+                    <strong>Recomendado:</strong> nada sai do app. É este resultado que vale.
                   </p>
                 ) : (
                   <p className="text-sm leading-relaxed text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-400 dark:border-amber-700 rounded-xl px-3 py-2">
