@@ -49,6 +49,7 @@ import { ExportPdfModal } from './ExportPdfModal';
 import { exportToPdfReport } from '../utils/pdfExport';
 import { buildSeiCompiledAnalysis } from '../utils/seiModelHelper';
 import { GlobalAiConfig } from './GlobalSettingsModal';
+import { VEREDITO_LEIGO, estadoLeigo, codigoLeigo, vereditoDe } from '../i18n-leigo';
 
 interface ProcessPdfAnalyzerProps {
   conformistaPadrao: string;
@@ -104,6 +105,8 @@ export function ProcessPdfAnalyzer({
   const [dragActive, setDragActive] = useState<boolean>(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (auditResult) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [auditResult]);
 
   // Estados de Provedor e Seleção de Modelos LLM (Gemini vs DeepSeek / Custom Harness)
   const [llmProvider, setLlmProvider] = useState<'gemini' | 'deepseek'>('gemini');
@@ -1234,7 +1237,7 @@ export function ProcessPdfAnalyzer({
               </div>
 
               {/* Seleção do Motor de Inteligência Artificial / LLM */}
-              <div className="pt-2 border-t border-black/5 dark:border-white/10 space-y-2.5">
+              <div className="hidden" aria-hidden="true">
                 <div className="flex items-center justify-between">
                   <label className="text-[10px] uppercase font-black text-black/40 dark:text-white/40 flex items-center gap-1.5 tracking-wider">
                     <Cpu className="w-3.5 h-3.5 text-black/70 dark:text-white/70" />
@@ -1260,7 +1263,7 @@ export function ProcessPdfAnalyzer({
                           ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30'
                           : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30'
                       }`}>
-                        {isHarnessOnline ? 'Harness Online' : isDeepseekConfigured ? 'Harness Configurado' : 'Aguardando .env'}
+                        {isHarnessOnline ? 'Harness Online' : isDeepseekConfigured ? 'Harness Configurado' : 'Não configurado'}
                       </span>
                     )}
                   </div>
@@ -1763,7 +1766,7 @@ export function ProcessPdfAnalyzer({
                 ) : (
                   <>
 {analysisMode === 'sem-ia' ? <ShieldCheck className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
-                    {analysisMode === 'sem-ia' ? 'Analisar sem IA (regras)' : 'Analisar Processo com IA'}
+                    {analysisMode === 'sem-ia' ? 'Conferir o processo' : 'Analisar Processo com IA'}
                   </>
                 )}
               </button>
@@ -1819,7 +1822,7 @@ export function ProcessPdfAnalyzer({
                   Nenhum processo analisado ainda
                 </h3>
                 <p className="text-xs text-black/50 dark:text-white/50 max-w-md mx-auto leading-relaxed">
-                  Carregue o arquivo PDF do processo ao lado e clique em <strong>"Analisar sem IA (regras)"</strong> ou selecione um caso de teste rápido abaixo:
+                  Carregue o arquivo PDF do processo ao lado e clique em <strong>"Conferir o processo"</strong> ou selecione um caso de teste rápido abaixo:
                 </p>
               </div>
 
@@ -1855,7 +1858,7 @@ export function ProcessPdfAnalyzer({
               </div>
             </div>
           ) : (
-            <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <div ref={resultRef} className="space-y-5 text-base animate-in fade-in slide-in-from-bottom-2 duration-300 scroll-mt-24">
               
               {/* RESET / NEW ANALYSIS ACTION TOOLBAR */}
               <div className="flex items-center justify-between gap-3 p-3 bg-white dark:bg-[#16181A] rounded-2xl border border-black/5 dark:border-white/10 shadow-sm flex-wrap">
@@ -1896,136 +1899,35 @@ export function ProcessPdfAnalyzer({
                 </div>
               )}
 
-              {/* PRIMARY SIGNAL BANNER (SINALIZADOR DE RESTRIÇÃO) */}
-              <div className={`p-6 rounded-2xl border shadow-lg transition-all ${
-                auditResult.resultado === 'SEM OCORRÊNCIA'
-                  ? 'bg-black text-white border-black dark:border-white/10'
-                  : 'bg-amber-500 text-black border-amber-600'
-              }`}>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-4">
-                    <div className={`p-3 rounded-2xl ${
-                      auditResult.resultado === 'SEM OCORRÊNCIA'
-                        ? 'bg-[#00FF00]/15 text-[#00FF00]'
-                        : 'bg-black text-amber-400'
-                    }`}>
-                      {auditResult.resultado === 'SEM OCORRÊNCIA' ? (
-                        <CheckCircle2 className="w-8 h-8" />
-                      ) : (
-                        <AlertTriangle className="w-8 h-8" />
-                      )}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest ${
-                          auditResult.resultado === 'SEM OCORRÊNCIA'
-                            ? 'bg-[#00FF00] text-black'
-                            : 'bg-black text-[#00FF00]'
-                        }`}>
-                          Resultado da Auditoria
-                        </span>
-                        {auditResult.confiancaAnalise && (
-                          <span className={`text-[10px] font-bold ${
-                            auditResult.resultado === 'SEM OCORRÊNCIA' ? 'text-[#00FF00]' : 'text-black/80'
-                          }`}>
-                            Confiabilidade: {auditResult.confiancaAnalise}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="text-2xl font-black uppercase tracking-tight">
-                        {auditResult.resultado}
-                      </h3>
-                      <p className={`text-xs mt-1 leading-relaxed font-medium ${
-                        auditResult.resultado === 'SEM OCORRÊNCIA' ? 'text-white/80' : 'text-black/90'
-                      }`}>
-                        {auditResult.resultado === 'SEM OCORRÊNCIA'
-                          ? 'Processo atende aos preceitos legais e documentais da Macrofunção SIAFI 020314. Apto para registro regular de conformidade de gestão.'
-                          : `Foram identificadas ${auditResult.restricoesDetectadas.length} restrição(ões) técnica(s) ou documental(is). O processo necessita de saneamento prévio.`}
-                      </p>
-                    </div>
-                  </div>
+              {/* CARTÃO ÚNICO DE RESULTADO (v1 simples) */}
+              {(() => { const v = vereditoDe(auditResult.resultado, auditResult.preParecerDeterministico?.parecer, auditResult.checklistAvaliado); const L = VEREDITO_LEIGO[v];
+                const cor = v==='SEM' ? 'bg-black text-white border-black' : v==='COM' ? 'bg-red-600 text-white border-red-700' : 'bg-amber-400 text-black border-amber-600';
+                return (
+              <div role={v==='PENDENTE'?'alert':'status'} className={`p-6 rounded-2xl border-2 shadow-lg ${cor}`}>
+                <p className="text-sm font-bold uppercase tracking-widest opacity-80">Resultado da conferência</p>
+                <h3 className="text-3xl sm:text-4xl font-black mt-1">{L.titulo}</h3>
+                <p className="text-xs font-bold uppercase tracking-widest opacity-70 mt-1">{L.oficial}</p>
+                <p className="text-base mt-3 leading-relaxed">
+                  {v==='SEM' && 'Conferimos os documentos e valores e não encontramos problema.'}
+                  {v==='COM' && <>Encontramos {auditResult.restricoesDetectadas.length} problema(s): {auditResult.restricoesDetectadas.map(r=>codigoLeigo(r.codigo).titulo.toLowerCase()).join('; ')}.</>}
+                  {v==='PENDENTE' && 'Não deu para confirmar tudo com o que foi enviado. Em geral, falta documento ou o PDF veio incompleto.'}
+                </p>
+                <p className="text-base mt-3"><strong>O que fazer agora:</strong> {L.oQueFazer}</p>
+                {auditResult.checklistAvaliado?.length>0 && (
+                  <ul className="mt-4 space-y-1.5 text-base">
+                    {auditResult.checklistAvaliado.map((c,i)=>(<li key={i} className="flex gap-2 flex-wrap"><span className="font-black">{estadoLeigo(c.status).titulo}</span><span>{c.item}</span><span className="text-xs uppercase opacity-60 self-center">{estadoLeigo(c.status).oficial}</span></li>))}
+                  </ul>)}
+                {v==='COM' && auditResult.restricoesDetectadas.map((r,i)=>(
+                  <div key={i} className="mt-3 p-3 rounded-xl bg-black/20 text-base">
+                    <p><strong>{codigoLeigo(r.codigo).titulo}</strong> <span className="text-xs uppercase opacity-80">({codigoLeigo(r.codigo).oficial})</span></p>
+                    <p className="mt-1">{r.descricao}</p>
+                    {r.acaoRecomendada && <p className="mt-1"><strong>Como corrigir:</strong> {r.acaoRecomendada}</p>}
+                  </div>))}
+              </div>); })()}
 
-                  <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setIsExportModalOpen(true)}
-                      className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 shadow-lg active:scale-95 ${
-                        auditResult.resultado === 'SEM OCORRÊNCIA'
-                          ? 'bg-[#00FF00] hover:bg-[#00DD00] text-black shadow-[#00FF00]/20'
-                          : 'bg-black hover:bg-neutral-800 text-white shadow-black/30'
-                      }`}
-                      title="Exportar Relatório PDF Oficial deste processo"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Exportar Relatório PDF</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* RESTRICTIONS SINALIZADAS (Highlight if COM OCORRÊNCIA) */}
-              {auditResult.resultado === 'COM OCORRÊNCIA' && auditResult.restricoesDetectadas.length > 0 && (
-                <div className="bg-white dark:bg-[#16181A] p-5 rounded-2xl shadow-sm border-2 border-red-200 dark:border-red-900/60 space-y-4 transition-colors">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <ShieldAlert className="w-5 h-5 text-red-600 dark:text-red-400" />
-                      <h4 className="text-xs font-black uppercase tracking-widest text-red-700 dark:text-red-400">
-                        Restrições Sinalizadas ({auditResult.restricoesDetectadas.length})
-                      </h4>
-                    </div>
-                    <span className="text-[10px] font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-2.5 py-1 rounded-full border border-red-100 dark:border-red-900/40">
-                      Requer Saneamento
-                    </span>
-                  </div>
-
-                  <div className="space-y-3">
-                    {auditResult.restricoesDetectadas.map((restricao: ProcessRestriction, idx: number) => (
-                      <div key={idx} className="p-4 bg-red-50/50 dark:bg-red-950/30 border border-red-200/80 dark:border-red-900/50 rounded-xl space-y-2">
-                        <div className="flex items-start justify-between gap-2 flex-wrap">
-                          <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-black text-[#00FF00] rounded text-[9px] font-black font-mono">
-                              {restricao.codigo.split(' - ')[0]}
-                            </span>
-                            <span className="text-xs font-bold text-black dark:text-white">
-                              {restricao.titulo || restricao.codigo}
-                            </span>
-                          </div>
-                          <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider ${
-                            restricao.severidade === 'Impeditiva' 
-                              ? 'bg-red-600 text-white'
-                              : restricao.severidade === 'Grave'
-                              ? 'bg-orange-500 text-white'
-                              : 'bg-yellow-500 text-black'
-                          }`}>
-                            {restricao.severidade}
-                          </span>
-                        </div>
-
-                        <p className="text-xs text-black/80 dark:text-white/80 leading-relaxed font-sans">
-                          {restricao.descricao}
-                        </p>
-
-                        {restricao.trechoEvidencia && (
-                          <div className="p-2.5 bg-white dark:bg-[#1c1f22] border border-red-100 dark:border-red-900/40 rounded-lg text-[11px] text-black/70 dark:text-white/70 space-y-0.5 font-mono">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-red-800 dark:text-red-400 block">
-                              Evidência encontrada no PDF:
-                            </span>
-                            <div>{restricao.trechoEvidencia}</div>
-                          </div>
-                        )}
-
-                        {restricao.acaoRecomendada && (
-                          <div className="pt-1 flex items-start gap-1.5 text-[11px] text-green-950 dark:text-emerald-300 font-medium">
-                            <ArrowRight className="w-3.5 h-3.5 text-green-700 dark:text-emerald-400 shrink-0 mt-0.5" />
-                            <span><strong>Ação Corretiva:</strong> {restricao.acaoRecomendada}</span>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
+              <details className="rounded-2xl border border-black/10 dark:border-white/15 p-3">
+                <summary className="cursor-pointer text-base font-black py-2">Ver detalhes técnicos</summary>
+                <div className="space-y-5 pt-3">
               {/* NAVEGAÇÃO DIRETA POR CLIQUES (9 ITENS SEM ROLAGEM) */}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-1.5 p-1.5 bg-gray-100/90 dark:bg-[#181a1d] rounded-2xl border border-black/10 dark:border-white/10 shadow-sm">
                 <button
@@ -2881,7 +2783,7 @@ export function ProcessPdfAnalyzer({
                             ? 'bg-red-100 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/50'
                             : 'bg-gray-200 dark:bg-white/10 text-gray-700 dark:text-gray-300'
                         }`}>
-                          {check.status}
+                          {estadoLeigo(check.status).titulo} <span className="opacity-60">({estadoLeigo(check.status).oficial})</span>
                         </span>
                       </div>
                     ))}
@@ -2893,6 +2795,9 @@ export function ProcessPdfAnalyzer({
               {activeDetailTab === 'guia_documentos' && (
                 <GuiaDocumentosTable />
               )}
+
+                </div>
+              </details>
 
               {/* INTEGRATION ACTIONS */}
               <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
