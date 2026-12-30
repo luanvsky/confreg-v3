@@ -34,7 +34,7 @@ export function GuidedProcessLookup({ onIrParaEnvio }: Props) {
   return (
     <section
       aria-label="Conferir pelo número do processo"
-      className="bg-[#141414] text-white p-5 sm:p-6 rounded-3xl shadow-lg border border-white/10 space-y-5 h-full"
+      className="bg-[#141414] text-white p-5 sm:p-6 rounded-3xl shadow-lg border border-white/10 space-y-5 flex-1 w-full"
     >
       <div>
         <p className="text-sm font-black uppercase tracking-[0.18em] text-[#00FF00]">Não tem o PDF?</p>
@@ -126,27 +126,36 @@ export function GuidedProcessLookup({ onIrParaEnvio }: Props) {
         </li>
       </ol>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-amber-400/50 bg-amber-400/10 p-4 text-base leading-relaxed">
-          <p className="font-black flex items-center gap-2 text-amber-300">
-            <AlertTriangle className="w-5 h-5 shrink-0" /> Não envie documento restrito
-          </p>
-          <p className="mt-1 text-white/90">
-            Nada de PDF baixado logado no SEI, nem documento restrito ou sigiloso. Só a
-            parte pública, baixada sem login.
-          </p>
-        </div>
-        <div className="rounded-xl border border-white/20 bg-white/5 p-4 text-base leading-relaxed">
-          <p className="font-black flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 shrink-0 text-[#00FF00]" /> O resultado pode ser “Falta conferir ?”
-          </p>
-          <p className="mt-1 text-white/90">
-            Como só vemos a parte pública, o que estiver em documento restrito aparece
-            como pendência para você conferir no SEI. Isso é o sistema sendo honesto,
-            não um defeito.
-          </p>
-        </div>
-      </div>
     </section>
+  );
+}
+
+// Avisos em faixa larga, fora da coluna estreita do fluxo guiado: título em
+// uma linha, alinhado à esquerda, sem quebrar palavra por palavra.
+export function AvisosFluxoGuiado() {
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="rounded-2xl border border-amber-400/50 bg-[#1A1608] p-5 text-base leading-relaxed text-white">
+        <p className="font-black flex items-start gap-2.5 text-left text-amber-300">
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+          <span>Não envie documento restrito</span>
+        </p>
+        <p className="mt-1.5 text-white/90">
+          Nada de PDF baixado logado no SEI, nem documento restrito ou sigiloso. Só a
+          parte pública, baixada sem login.
+        </p>
+      </div>
+      <div className="rounded-2xl border border-white/15 bg-[#141414] p-5 text-base leading-relaxed text-white">
+        <p className="font-black flex items-start gap-2.5 text-left">
+          <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5 text-[#00FF00]" />
+          <span>Pode dar “Falta conferir ?”</span>
+        </p>
+        <p className="mt-1.5 text-white/90">
+          Como só vemos a parte pública, o que estiver em documento restrito aparece
+          como pendência para você conferir no SEI. Isso é o sistema sendo honesto,
+          não um defeito.
+        </p>
+      </div>
+    </div>
   );
 }

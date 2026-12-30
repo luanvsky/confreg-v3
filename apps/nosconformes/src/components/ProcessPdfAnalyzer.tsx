@@ -50,7 +50,7 @@ import { exportToPdfReport } from '../utils/pdfExport';
 import { buildSeiCompiledAnalysis } from '../utils/seiModelHelper';
 import { GlobalAiConfig } from './GlobalSettingsModal';
 import { VEREDITO_LEIGO, estadoLeigo, codigoLeigo, vereditoDe } from '../i18n-leigo';
-import { GuidedProcessLookup } from './GuidedProcessLookup';
+import { GuidedProcessLookup, AvisosFluxoGuiado } from './GuidedProcessLookup';
 
 interface ProcessPdfAnalyzerProps {
   conformistaPadrao: string;
@@ -997,16 +997,28 @@ export function ProcessPdfAnalyzer({
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Cabeçalho do passo 1: texto em largura plena, exemplos discretos abaixo */}
       <section className="bg-[#141414] text-white rounded-3xl border border-white/10 shadow-lg px-5 py-6 sm:px-8 sm:py-7">
-        <p className="text-sm font-black uppercase tracking-[0.18em] text-[#00FF00]">Passo 1 de 3</p>
-        <h2 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight leading-tight">
-          Envie o PDF público do processo
-        </h2>
-        <p className="mt-3 text-base sm:text-lg text-white/85 leading-relaxed max-w-3xl">
-          O sistema confere por regras fixas, sem IA externa, e mostra em linguagem simples
-          o que encontrou, o que falta e o que você precisa fazer. Quem decide é você.
-        </p>
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4" aria-label="Exemplos prontos com dados fictícios">
-          <span className="text-sm text-white/70 mr-1">Sem arquivo agora? Teste com um exemplo fictício:</span>
+        <div className="grid gap-7 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7 min-w-0">
+            <p className="text-sm font-black uppercase tracking-[0.18em] text-[#00FF00]">Passo 1 de 3</p>
+            <h2 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight leading-tight">
+              Envie o PDF público do processo
+            </h2>
+            <p className="mt-3 text-base sm:text-lg text-white/85 leading-relaxed">
+              O sistema confere por regras fixas, sem IA externa, e mostra em linguagem simples
+              o que encontrou, o que falta e o que você precisa fazer. Quem decide é você.
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-2 text-sm font-semibold text-white/85" aria-label="Garantias da conferência">
+              {['Sem IA externa', 'Só a parte pública', 'Quem decide é você'].map((item) => (
+                <li key={item} className="rounded-full border border-white/20 bg-white/5 px-3 py-1.5">{item}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="lg:col-span-5 min-w-0 rounded-2xl border border-white/15 bg-white/5 p-5" aria-label="Exemplos prontos com dados fictícios">
+            <p className="text-base font-bold">Sem arquivo agora?</p>
+            <p className="mt-1 text-sm text-white/70 leading-relaxed">
+              Teste com um exemplo fictício e veja o resultado na hora:
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
           {([
             { caso: 'sem_restricao', rotulo: 'Está tudo certo' },
             { caso: 'com_restricao', rotulo: 'Tem um problema' },
@@ -1021,20 +1033,22 @@ export function ProcessPdfAnalyzer({
               {ex.rotulo}
             </button>
           ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Guiado seguro + envio lado a lado; resultado em largura plena abaixo */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-5 min-w-0">
+      {/* Guiado seguro + envio lado a lado, alturas equilibradas; avisos e resultado em largura plena abaixo */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-5 min-w-0 flex">
           <GuidedProcessLookup
             onIrParaEnvio={() =>
               document.getElementById('area-envio-pdf')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
             }
           />
         </div>
-        <div id="area-envio-pdf" className="lg:col-span-7 min-w-0 space-y-4 scroll-mt-28">
-          <div className="bg-white dark:bg-[#16181A] p-5 sm:p-6 rounded-3xl shadow-sm border border-black/10 dark:border-white/10 space-y-5 transition-colors">
+        <div id="area-envio-pdf" className="lg:col-span-7 min-w-0 flex flex-col gap-4 scroll-mt-28">
+          <div className="bg-white dark:bg-[#16181A] p-5 sm:p-6 rounded-3xl shadow-sm border border-black/10 dark:border-white/10 flex flex-1 flex-col gap-5 transition-colors">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-base font-bold text-black dark:text-white flex items-center gap-2">
                 <FileUp className="w-4 h-4 text-black dark:text-white" />
@@ -1087,7 +1101,7 @@ export function ProcessPdfAnalyzer({
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${
+                className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all flex flex-1 flex-col items-center justify-center min-h-[220px] ${
                   dragActive 
                     ? 'border-[#00FF00] bg-[#00FF00]/5 scale-[0.99]' 
                     : file 
@@ -1147,7 +1161,7 @@ export function ProcessPdfAnalyzer({
               </div>
             ) : (
               /* Textarea para Colar Texto do Processo */
-              <div className="space-y-2">
+              <div className="space-y-2 flex flex-1 flex-col">
                 <div className="flex items-center justify-between">
                   <label className="text-[10px] uppercase font-black text-black/40 dark:text-white/40 tracking-wider">
                     Texto / Peças dos Autos do Processo SEI
@@ -1170,7 +1184,7 @@ export function ProcessPdfAnalyzer({
                     if (auditResult) setAuditResult(null);
                   }}
                   placeholder="Cole aqui o texto completo ou trechos dos autos do SEI (Despacho inicial, Planilha de cálculo de valores, Nota de Empenho, Nota de Sistema/Liquidação, Ordem Bancária, etc.)..."
-                  className="w-full p-3 bg-gray-50 dark:bg-[#202326] border border-black/10 dark:border-white/10 rounded-xl text-xs font-mono text-black dark:text-white placeholder-black/30 dark:placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-[#00FF00]/50 resize-y"
+                  className="w-full flex-1 min-h-[220px] p-3 bg-gray-50 dark:bg-[#202326] border border-black/10 dark:border-white/10 rounded-xl text-xs font-mono text-black dark:text-white placeholder-black/30 dark:placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-[#00FF00]/50 resize-y"
                 />
                 <p className="text-[9px] text-black/40 dark:text-white/40">
                   {pastedText ? `${pastedText.length} caracteres informados. O auditor extrairá os valores e documentos estritamente deste texto.` : 'Cole qualquer texto com valores, número do processo SEI e registros contábeis.'}
@@ -1722,6 +1736,10 @@ export function ProcessPdfAnalyzer({
               <li><strong>Tributos:</strong> Exatidão de retenções da IN RFB nº 1.234/2012 e imunidade tributária de repasses estudantis.</li>
             </ul>
           </details>
+        </div>
+
+        <div className="lg:col-span-12 min-w-0">
+          <AvisosFluxoGuiado />
         </div>
 
         {/* Right: Results / Detailed Audit Report */}
