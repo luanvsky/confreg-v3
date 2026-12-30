@@ -48,6 +48,7 @@ import { GuiaDocumentosTable } from './GuiaDocumentosTable';
 import { ExportPdfModal } from './ExportPdfModal';
 import { exportToPdfReport } from '../utils/pdfExport';
 import { buildSeiCompiledAnalysis } from '../utils/seiModelHelper';
+import { MODELOS_ABERTOS, FAMILIAS_MODELOS_ABERTOS } from '../modelos-ia';
 import { GlobalAiConfig } from './GlobalSettingsModal';
 import { VEREDITO_LEIGO, estadoLeigo, codigoLeigo, vereditoDe } from '../i18n-leigo';
 import { GuidedProcessLookup, AvisosFluxoGuiado } from './GuidedProcessLookup';
@@ -110,8 +111,8 @@ export function ProcessPdfAnalyzer({
   useEffect(() => { if (auditResult) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [auditResult]);
 
   // Estados de Provedor e Seleção de Modelos LLM (Gemini vs DeepSeek / Custom Harness)
-  const [llmProvider, setLlmProvider] = useState<'gemini' | 'deepseek'>('gemini');
-  const [selectedModel, setSelectedModel] = useState<string>('gemini-3.8-flash');
+  const [llmProvider, setLlmProvider] = useState<'gemini' | 'deepseek'>('deepseek');
+  const [selectedModel, setSelectedModel] = useState<string>('deepseek-chat');
   const [deepseekModels, setDeepseekModels] = useState<string[]>(['deepseek-chat', 'deepseek-reasoner', 'deepseek-coder']);
   const [geminiModels, setGeminiModels] = useState<string[]>(['gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest']);
   const [isDeepseekConfigured, setIsDeepseekConfigured] = useState<boolean>(false);
@@ -1228,11 +1229,11 @@ export function ProcessPdfAnalyzer({
               </div>
 
               {/* Seleção do Motor de Inteligência Artificial / LLM */}
-              <div className="hidden" aria-hidden="true">
+              <div className="sm:col-span-2 space-y-3 rounded-2xl border border-black/10 dark:border-white/10 p-4">
                 <div className="flex items-center justify-between">
-                  <label className="text-[10px] uppercase font-black text-black/40 dark:text-white/40 flex items-center gap-1.5 tracking-wider">
-                    <Cpu className="w-3.5 h-3.5 text-black/70 dark:text-white/70" />
-                    Forma de análise
+                  <label className="text-base font-black text-black dark:text-white flex items-center gap-2">
+                    <Cpu className="w-5 h-5 text-black/70 dark:text-white/70" />
+                    Como você quer conferir?
                   </label>
                   <div className="flex items-center gap-2">
                     {onOpenGlobalSettings && (
@@ -1265,25 +1266,25 @@ export function ProcessPdfAnalyzer({
                   <button
                     type="button"
                     onClick={() => setAnalysisMode('sem-ia')}
-                    className={`py-2 px-2.5 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-1.5 ${analysisMode === 'sem-ia' ? 'bg-emerald-600 text-white shadow-sm' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'}`}
+                    className={`py-3 px-3 rounded-lg text-sm font-black transition-all flex items-center justify-center gap-1.5 ${analysisMode === 'sem-ia' ? 'bg-emerald-600 text-white shadow-sm' : 'text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white'}`}
                   >
-                    <ShieldCheck className="w-4 h-4" /> Sem IA (regras)
+                    <ShieldCheck className="w-4 h-4" /> Sem IA (regras fixas)
                   </button>
                   <button
                     type="button"
                     onClick={() => setAnalysisMode('com-ia')}
-                    className={`py-2 px-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${analysisMode === 'com-ia' ? 'bg-white dark:bg-[#202326] text-black dark:text-[#00FF00] shadow-sm' : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white'}`}
+                    className={`py-3 px-3 rounded-lg text-sm font-black transition-all flex items-center justify-center gap-1.5 ${analysisMode === 'com-ia' ? 'bg-white dark:bg-[#202326] text-black dark:text-[#00FF00] shadow-sm' : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white'}`}
                   >
                     <Sparkles className="w-4 h-4" /> Com IA (opcional)
                   </button>
                 </div>
                 {analysisMode === 'sem-ia' ? (
-                  <p className="text-[11px] leading-relaxed text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-xl px-3 py-2">
-                    <strong>Recomendado:</strong> confere documentos, valores, assinaturas e pendências por regras fixas. O texto do processo <strong>não é enviado para IA externa</strong>.
+                  <p className="text-sm leading-relaxed text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-xl px-3 py-2">
+                    <strong>Recomendado e padrão:</strong> confere documentos, valores, assinaturas e pendências por regras fixas. Nada do processo é enviado para IA externa. É este resultado que vale como veredito.
                   </p>
                 ) : (
-                  <p className="text-[11px] leading-relaxed text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-xl px-3 py-2">
-                    Nesta forma, o texto extraído do processo é enviado ao provedor de IA escolhido abaixo. Use só com dados públicos ou fictícios.
+                  <p className="text-sm leading-relaxed text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-400 dark:border-amber-700 rounded-xl px-3 py-2">
+                    <strong>Atenção:</strong> com IA, o conteúdo do arquivo <strong>sai deste app</strong> e vai para o servidor do modelo escolhido. Use <strong>só com PDF público ou fictício</strong> — nunca documento restrito, sigiloso ou com dado sensível. A IA é uma <strong>leitura complementar</strong>: o veredito que vale continua sendo o das regras fixas (sem IA).
                   </p>
                 )}
 
@@ -1316,7 +1317,7 @@ export function ProcessPdfAnalyzer({
                         : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white'
                     }`}
                   >
-                    <Server className="w-3.5 h-3.5" /> DeepSeek / Harness
+                    <Server className="w-3.5 h-3.5" /> Modelos abertos
                   </button>
                 </div>
 
@@ -1343,10 +1344,10 @@ export function ProcessPdfAnalyzer({
                       <div className="flex items-center justify-between flex-wrap gap-2">
                         <div>
                           <label className="text-xs font-black uppercase tracking-wider text-black/80 dark:text-white/90 block">
-                            Modelo no Harness DeepSeek
+                            Escolha o modelo de IA
                           </label>
                           <span className="text-[10px] text-black/45 dark:text-white/45">
-                            Consulta dinâmica ao endpoint <code className="font-mono text-[9px] bg-black/5 dark:bg-white/10 px-1 py-0.5 rounded">/models</code>
+                            Modelos abertos (DeepSeek, Llama, Qwen, Mistral, Gemma). Só funciona o modelo que o servidor configurado oferecer — confira em <code className="font-mono text-[9px] bg-black/5 dark:bg-white/10 px-1 py-0.5 rounded">/models</code>
                           </span>
                         </div>
                         <button
@@ -1357,7 +1358,7 @@ export function ProcessPdfAnalyzer({
                           title="Buscar lista dinâmica de modelos disponíveis no harness"
                         >
                           <RefreshCw className={`w-3 h-3 ${isLoadingModels ? 'animate-spin' : ''}`} />
-                          <span>{isLoadingModels ? 'Buscando...' : 'Buscar Modelos (/models)'}</span>
+                          <span>{isLoadingModels ? 'Buscando...' : 'Buscar modelos do servidor'}</span>
                         </button>
                       </div>
 
@@ -1386,7 +1387,7 @@ export function ProcessPdfAnalyzer({
                             type="text"
                             value={modelSearchQuery}
                             onChange={(e) => setModelSearchQuery(e.target.value)}
-                            placeholder="Filtrar modelos (ex: r1, chat, 32b, qwen)..."
+                            placeholder="Filtrar modelos (ex: llama, qwen, mistral, gemma)..."
                             className="w-full px-2.5 py-1.5 bg-white dark:bg-[#141618] border border-black/10 dark:border-white/10 rounded-lg text-xs text-black dark:text-white placeholder-black/30 dark:placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-blue-500/50"
                           />
                           {modelSearchQuery && (
@@ -1413,6 +1414,7 @@ export function ProcessPdfAnalyzer({
                           }}
                           className="w-full px-3 py-2 bg-white dark:bg-[#141618] border border-black/15 dark:border-white/15 rounded-xl text-xs font-semibold text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                         >
+                          <optgroup label="Modelos do servidor configurado">
                           {deepseekModels
                             .filter(m => !modelSearchQuery || m.toLowerCase().includes(modelSearchQuery.toLowerCase()))
                             .map((m) => (
@@ -1420,14 +1422,26 @@ export function ProcessPdfAnalyzer({
                                 {m} {m.includes('reasoner') || m.includes('r1') ? ' 🧠 [Raciocínio R1]' : m.includes('chat') || m.includes('v3') ? ' ⚡ [V3 Geral]' : m.includes('coder') ? ' 💻 [Código]' : ''}
                               </option>
                             ))}
+                          </optgroup>
+                          {FAMILIAS_MODELOS_ABERTOS.map((familia) => (
+                            <optgroup key={familia} label={`Modelos abertos — ${familia} (se o servidor oferecer)`}>
+                              {MODELOS_ABERTOS.filter((m) => m.familia === familia && !deepseekModels.includes(m.id))
+                                .filter((m) => !modelSearchQuery || m.id.toLowerCase().includes(modelSearchQuery.toLowerCase()) || m.rotulo.toLowerCase().includes(modelSearchQuery.toLowerCase()))
+                                .map((m) => (
+                                  <option key={m.id} value={m.id} className="dark:bg-[#16181A] dark:text-white">
+                                    {m.rotulo} — {m.id}
+                                  </option>
+                                ))}
+                            </optgroup>
+                          ))}
                           <option value="custom" className="dark:bg-[#16181A] dark:text-white font-sans font-bold">
-                            + Digitar outro modelo do seu harness manualmente...
+                            + Digitar outro modelo manualmente...
                           </option>
                         </select>
                       </div>
 
                       {/* Input para Modelo Customizado se selecionado */}
-                      {(selectedModel === 'custom' || !deepseekModels.includes(selectedModel)) && (
+                      {(selectedModel === 'custom' || (!deepseekModels.includes(selectedModel) && !MODELOS_ABERTOS.some((m) => m.id === selectedModel))) && (
                         <div>
                           <label className="text-[10px] text-black/50 dark:text-white/50 block mb-1 font-bold">
                             Identificador exato do modelo:
@@ -1452,6 +1466,8 @@ export function ProcessPdfAnalyzer({
                     </div>
 
                     {/* Seção Validação de Conexão com o Harness */}
+                    <details className="rounded-xl border border-black/10 dark:border-white/10">
+                      <summary className="cursor-pointer px-3.5 py-2.5 text-sm font-bold text-black/70 dark:text-white/70">Configuração avançada do servidor de IA (opcional)</summary>
                     <div className="p-3.5 bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200/70 dark:border-blue-900/40 rounded-xl space-y-3">
                       <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-blue-200/50 dark:border-blue-900/30">
                         <div className="flex items-center gap-1.5">
@@ -1624,6 +1640,7 @@ export function ProcessPdfAnalyzer({
                         💡 <strong>Configuração permanente:</strong> Defina <code className="bg-blue-100 dark:bg-blue-900/60 px-1 py-0.5 rounded text-[9px] font-mono">DEEPSEEK_BASE_URL</code> e <code className="bg-blue-100 dark:bg-blue-900/60 px-1 py-0.5 rounded text-[9px] font-mono">DEEPSEEK_API_KEY</code> no arquivo <code className="text-[9px] font-mono">.env</code> do servidor para persistir a conexão.
                       </div>
                     </div>
+                    </details>
                   </div>
                 )}
                 </>)}
@@ -1692,7 +1709,7 @@ export function ProcessPdfAnalyzer({
                 ) : (
                   <>
 {analysisMode === 'sem-ia' ? <ShieldCheck className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
-                    {analysisMode === 'sem-ia' ? 'Conferir o processo' : 'Analisar Processo com IA'}
+                    {analysisMode === 'sem-ia' ? 'Conferir o processo' : 'Conferir com IA (complementar)'}
                   </>
                 )}
               </button>
