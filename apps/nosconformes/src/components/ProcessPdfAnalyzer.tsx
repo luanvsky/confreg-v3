@@ -53,6 +53,8 @@ import { GlobalAiConfig } from './GlobalSettingsModal';
 import { VEREDITO_LEIGO, estadoLeigo, codigoLeigo, vereditoDe } from '../i18n-leigo';
 import { GuidedProcessLookup, AvisosFluxoGuiado } from './GuidedProcessLookup';
 import { AnaliseDetalhada } from './AnaliseDetalhada';
+// @ts-ignore - módulo .mjs do motor, mesmo pipeline do upload
+import { rodarPipelineExemplo, reconciliarChecklist } from '../data/exemplosFicticios.mjs';
 
 interface ProcessPdfAnalyzerProps {
   conformistaPadrao: string;
@@ -110,6 +112,22 @@ export function ProcessPdfAnalyzer({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (auditResult) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [auditResult]);
+
+  // Exemplos fictícios passam pelo MESMO pipeline do upload (motor +
+  // análise detalhada). Sem isso o exemplo era objeto fixo sem
+  // preParecerDeterministico e a Análise detalhada nunca aparecia.
+  useEffect(() => {
+    if (!auditResult || auditResult.preParecerDeterministico) return;
+    const caso = auditResult.processo === '23060.001452/2026-89' ? 'com_restricao'
+      : auditResult.processo === '23060.000980/2026-12' ? 'sem_restricao' : null;
+    if (!caso) return;
+    let vivo = true;
+    rodarPipelineExemplo(caso).then((pre: any) => {
+      if (vivo) setAuditResult((atual: any) =>
+        atual && !atual.preParecerDeterministico ? reconciliarChecklist(atual, pre) : atual);
+    }).catch(() => {});
+    return () => { vivo = false; };
+  }, [auditResult]);
 
   // Estados de Provedor e Seleção de Modelos LLM (Gemini vs DeepSeek / Custom Harness)
   const [llmProvider, setLlmProvider] = useState<'gemini' | 'deepseek'>('deepseek');

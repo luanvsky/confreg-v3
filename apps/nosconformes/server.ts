@@ -98,6 +98,12 @@ function aplicarVereditoDeterministico(audit: any, pre: any) {
   audit.checklistAvaliado = [
     { item: "Documento hábil identificado", status: tem(/documento_habil/) ? "CONFORME" : "NÃO CONFORME", observacao: tem(/documento_habil/) ? "Documento hábil localizado na árvore do processo." : "Nenhum documento hábil identificado (código 002)." },
     { item: "Confronto hábil x liquidação/pagamento", status: confDiv ? "NÃO CONFORME" : confBate ? "CONFORME" : "NÃO VERIFICADO", observacao: confDiv ? "Divergência de valores detectada (código 001)." : confBate ? "Valores conferem entre hábil e liquidação/pagamento." : "Conferência não realizada: sem evidência positiva." },
+    // Achado aritmético derruba o item de retenções: resumo nunca diz
+    // "Certo" enquanto a análise detalhada/calculadora aponta divergência.
+    (() => { const cs = pre.analiseDetalhada?.conferencias || []; const div = cs.filter((c: any) => !c.bate);
+      return { item: "Cálculo de retenções e valores", status: div.length ? "NÃO CONFORME" : cs.length ? "CONFORME" : "NÃO VERIFICADO",
+        observacao: div.length ? "Divergência na conferência de valores: " + div.map((c: any) => c.titulo).join("; ") + ". Veja a Análise detalhada."
+          : cs.length ? "Conferências aritméticas da Análise detalhada batem." : "Sem conferência aritmética realizada: sem evidência positiva." }; })(),
     { item: "Despacho de autorização assinado", status: tem(/despacho_autorizacao/) ? "CONFORME" : "NÃO CONFORME", observacao: tem(/despacho_autorizacao/) ? "Autorização localizada; confira assinatura no pré-parecer." : "Autorização não localizada (código 003)." },
     { item: "Pendências de instrução", status: audit.resultado === "PENDENTE DE INSTRUÇÃO" ? "NÃO VERIFICADO" : "CONFORME", observacao: (pre.pendencias || []).join(" ") || pre.motivo || "" },
   ];
