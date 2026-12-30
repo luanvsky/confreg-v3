@@ -680,7 +680,7 @@ export default function App() {
   const [currentAudit, setCurrentAudit] = useState<ProcessAuditResult | null>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('theme');
-    return (saved === 'dark' || saved === 'light') ? saved : 'light';
+    return (saved === 'dark' || saved === 'light') ? saved : 'dark';
   });
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
   const [loading, setLoading] = useState(false);
@@ -903,16 +903,16 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F5F5] dark:bg-[#0C0D0E] text-[#141414] dark:text-white font-sans transition-colors duration-200">
+    <div className="min-h-screen overflow-x-clip bg-[#F5F5F5] dark:bg-[#0C0D0E] text-[#141414] dark:text-white font-sans transition-colors duration-200">
       {/* Fase 0: aviso de demonstração */}
-      <div role="note" className="bg-amber-300 text-black text-center px-4 py-2.5 text-sm font-semibold">
+      <div role="note" className="bg-amber-300 text-black text-center px-4 py-2 text-sm font-semibold leading-snug">
         Demonstração: use só dados públicos ou fictícios, nunca dados sensíveis. O resultado é uma pré-análise para você conferir, não uma decisão automática.
       </div>
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-[#141414] text-white p-4 sm:p-5 shadow-lg">
-        <div className="max-w-[1400px] mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+      <header className="sticky top-0 z-50 bg-[#141414]/95 backdrop-blur text-white px-4 py-3 sm:px-6 shadow-lg border-b border-white/10">
+        <div className="max-w-[1200px] mx-auto flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
           <div className="flex items-center gap-3">
-            <ClipboardCheck className="w-8 h-8 text-[#00FF00]" />
+            <ClipboardCheck className="w-7 h-7 shrink-0 text-[#00FF00]" />
             <div>
               <h1 className="text-xl font-bold tracking-tight leading-none">NosConformes</h1>
               <p className="text-sm opacity-80 mt-1">Conformidade de Registro de Gestão · IFS</p>
@@ -965,18 +965,6 @@ export default function App() {
 
             <nav className="flex bg-white/10 p-1 rounded-full border border-white/10 flex-wrap gap-1 sm:gap-0">
             <button 
-              onClick={() => setView('pdf-analyzer')}
-              className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 min-h-[44px] rounded-full text-sm font-bold transition-all ${view === 'pdf-analyzer' ? 'bg-[#00FF00] text-black shadow-lg shadow-[#00FF00]/20' : 'text-white/60 hover:text-white hover:bg-white/5'}`}
-            >
-              <FileText className="w-4 h-4" /> 1 · Enviar PDF
-            </button>
-            <button 
-              onClick={() => setView('form')}
-              className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 min-h-[44px] rounded-full text-sm font-bold transition-all ${view === 'form' ? 'bg-[#00FF00] text-black shadow-lg shadow-[#00FF00]/20' : 'text-white/60 hover:text-white hover:bg-white/5'}`}
-            >
-              <PlusCircle className="w-4 h-4" /> 2 · Conferir
-            </button>
-            <button 
               onClick={() => setView('calculator')}
               className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 min-h-[44px] rounded-full text-sm font-bold transition-all ${view === 'calculator' ? 'bg-[#00FF00] text-black shadow-lg shadow-[#00FF00]/20' : 'text-white/60 hover:text-white hover:bg-white/5'}`}
             >
@@ -993,14 +981,27 @@ export default function App() {
       </div>
     </header>
 
-      <main className="max-w-6xl mx-auto p-4 sm:p-6">
+      <main className="max-w-[1200px] mx-auto px-4 py-5 sm:px-6 sm:py-7">
         {(view === 'pdf-analyzer' || view === 'form') && (
-          <ol aria-label="Passos da análise" className="flex flex-wrap gap-2 mb-6 text-sm font-semibold">
-            {['1. Envie o PDF do SEI','2. Confira os achados e o checklist','3. Veja o resultado e registre'].map((t,i)=>(
-              <li key={t} aria-current={(view==='pdf-analyzer'&&i===0)||(view==='form'&&i>0)?'step':undefined}
-                className={`px-4 py-2.5 rounded-full border ${(view==='pdf-analyzer'&&i===0)||(view==='form'&&i===1)?'bg-black text-white dark:bg-white dark:text-black border-black dark:border-white':'bg-white dark:bg-[#16181A] text-black/60 dark:text-white/60 border-black/15 dark:border-white/20'}`}>{t}</li>
-            ))}
-          </ol>
+          <nav aria-label="Passos da conferência" className="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
+            {[
+              { n: 1, titulo: 'Envie o PDF público', sub: 'ou cole o texto', alvo: 'pdf-analyzer' as const },
+              { n: 2, titulo: 'Confira os achados', sub: 'item por item', alvo: 'form' as const },
+              { n: 3, titulo: 'Veja o resultado', sub: 'e registre', alvo: 'form' as const },
+            ].map((passo) => {
+              const ativo = (view === 'pdf-analyzer' && passo.n === 1) || (view === 'form' && passo.n === 2);
+              return (
+                <button key={passo.n} type="button" onClick={() => setView(passo.alvo)} aria-current={ativo ? 'step' : undefined}
+                  className={`flex items-center gap-2.5 sm:gap-3 text-left rounded-2xl border px-3 py-3 sm:px-4 min-h-[56px] transition-all ${ativo ? 'bg-[#00FF00] text-black border-[#00FF00] shadow-lg shadow-[#00FF00]/15' : 'bg-white dark:bg-[#16181A] text-black/70 dark:text-white/70 border-black/10 dark:border-white/15 hover:border-black/30 dark:hover:border-white/35'}`}>
+                  <span className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-base font-black ${ativo ? 'bg-black text-[#00FF00]' : 'bg-black/5 dark:bg-white/10'}`}>{passo.n}</span>
+                  <span className="min-w-0">
+                    <span className="block text-sm sm:text-base font-bold leading-tight">{passo.titulo}</span>
+                    <span className={`hidden sm:block text-sm leading-tight ${ativo ? 'text-black/70' : 'text-black/50 dark:text-white/50'}`}>{passo.sub}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
         )}
         {view === 'form' ? (
           <div className="space-y-4">

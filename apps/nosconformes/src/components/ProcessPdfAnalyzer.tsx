@@ -995,79 +995,48 @@ export function ProcessPdfAnalyzer({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Top Banner / Normative Framing - Despoluído e Focado */}
-      <div className="bg-[#141414] text-white p-5 sm:p-6 rounded-2xl shadow-lg border border-white/10 relative overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Passo 1 — Envie o PDF do processo
-            </h2>
-            <p className="text-base text-white/85 max-w-2xl mt-2 leading-relaxed">
-              Envie o arquivo gerado no SEI. O sistema confere por regras fixas (sem IA externa) e mostra o que encontrou, o que falta e o que você precisa fazer. Quem decide é você.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0 flex-wrap" aria-label="Exemplos prontos com dados fictícios">
-            <span className="w-full text-sm text-white/70">Sem arquivo agora? Teste com um exemplo fictício:</span>
-            <button
-              type="button"
-              onClick={handleClearContext}
-              className="px-3 py-1.5 bg-red-500/20 hover:bg-red-500/30 border border-red-400/50 text-red-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm active:scale-[0.98]"
-              title="Limpar contexto e histórico antes de processar um novo arquivo PDF (garante zero dados residuais)"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-red-300" /> Iniciar Nova Análise
+      {/* Cabeçalho do passo 1: texto em largura plena, exemplos discretos abaixo */}
+      <section className="bg-[#141414] text-white rounded-3xl border border-white/10 shadow-lg px-5 py-6 sm:px-8 sm:py-7">
+        <p className="text-sm font-black uppercase tracking-[0.18em] text-[#00FF00]">Passo 1 de 3</p>
+        <h2 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight leading-tight">
+          Envie o PDF público do processo
+        </h2>
+        <p className="mt-3 text-base sm:text-lg text-white/85 leading-relaxed max-w-3xl">
+          O sistema confere por regras fixas, sem IA externa, e mostra em linguagem simples
+          o que encontrou, o que falta e o que você precisa fazer. Quem decide é você.
+        </p>
+        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4" aria-label="Exemplos prontos com dados fictícios">
+          <span className="text-sm text-white/70 mr-1">Sem arquivo agora? Teste com um exemplo fictício:</span>
+          {([
+            { caso: 'sem_restricao', rotulo: 'Está tudo certo' },
+            { caso: 'com_restricao', rotulo: 'Tem um problema' },
+            { caso: 'unir_poco_redondo', rotulo: 'UNIR Poço Redondo' },
+            { caso: 'taxas_crea', rotulo: 'CREA-SE' },
+            { caso: 'mulheres_mil', rotulo: 'Mulheres Mil' },
+            { caso: 'auxilio_estudantil', rotulo: 'Auxílio Estudantil' },
+            { caso: 'divergencia_calculo', rotulo: 'Divergência de cálculo' },
+          ] as const).map((ex) => (
+            <button key={ex.caso} type="button" onClick={() => loadDemoCase(ex.caso)}
+              className="min-h-[44px] px-3.5 py-2 rounded-full border border-white/25 bg-white/5 text-sm font-semibold text-white/90 hover:bg-white/15 hover:border-white/50 active:scale-[0.98] transition-all">
+              {ex.rotulo}
             </button>
-            <button
-              type="button"
-              onClick={() => loadDemoCase('unir_poco_redondo')}
-              className="px-3 py-1.5 bg-[#00FF00]/20 hover:bg-[#00FF00]/30 border border-[#00FF00]/40 text-[#00FF00] rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-sm active:scale-[0.98]"
-              title="Testar Processo Anexado: UNIR Locações - Poço Redondo (Sem Ocorrência)"
-            >
-              <Building2 className="w-3.5 h-3.5 text-[#00FF00]" /> ⭐ UNIR Poço Redondo
-            </button>
-            <button
-              type="button"
-              onClick={() => loadDemoCase('taxas_crea')}
-              className="px-3 py-1.5 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
-              title="Carregar exemplo de Taxas CREA-SE"
-            >
-              <Landmark className="w-3.5 h-3.5 text-blue-400" /> CREA-SE
-            </button>
-            <button
-              type="button"
-              onClick={() => loadDemoCase('mulheres_mil')}
-              className="px-3 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
-              title="Carregar exemplo Mulheres Mil"
-            >
-              <Briefcase className="w-3.5 h-3.5 text-purple-400" /> Mulheres Mil
-            </button>
-            <button
-              type="button"
-              onClick={() => loadDemoCase('sem_restricao')}
-              className="px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
-              title="Carregar processo regular"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-white/80" /> Sem Ocorrência
-            </button>
-          </div>
+          ))}
         </div>
+      </section>
 
-      </div>
-
-      {/* Fluxo guiado seguro: app nunca acessa o SEI; pessoa busca a parte pública */}
-      <GuidedProcessLookup
-        onIrParaEnvio={() =>
-          document.getElementById('area-envio-pdf')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        }
-      />
-
-      {/* Upload and Configuration Grid */}
-      <div id="area-envio-pdf" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start scroll-mt-24">
-        {/* Left: Upload Box & Parameters */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white dark:bg-[#16181A] p-5 rounded-2xl shadow-sm border border-black/5 dark:border-white/10 space-y-4 transition-colors">
+      {/* Guiado seguro + envio lado a lado; resultado em largura plena abaixo */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-5 min-w-0">
+          <GuidedProcessLookup
+            onIrParaEnvio={() =>
+              document.getElementById('area-envio-pdf')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+          />
+        </div>
+        <div id="area-envio-pdf" className="lg:col-span-7 min-w-0 space-y-4 scroll-mt-28">
+          <div className="bg-white dark:bg-[#16181A] p-5 sm:p-6 rounded-3xl shadow-sm border border-black/10 dark:border-white/10 space-y-5 transition-colors">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-black uppercase tracking-widest text-black/70 dark:text-white/70 flex items-center gap-2">
+              <h3 className="text-base font-bold text-black dark:text-white flex items-center gap-2">
                 <FileUp className="w-4 h-4 text-black dark:text-white" />
                 Seu arquivo
               </h3>
@@ -1089,7 +1058,7 @@ export function ProcessPdfAnalyzer({
               <button
                 type="button"
                 onClick={() => setInputMode('file')}
-                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                className={`flex-1 min-h-[44px] py-2 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${
                   inputMode === 'file'
                     ? 'bg-white dark:bg-[#202326] text-black dark:text-white shadow-sm'
                     : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white'
@@ -1100,7 +1069,7 @@ export function ProcessPdfAnalyzer({
               <button
                 type="button"
                 onClick={() => setInputMode('text')}
-                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                className={`flex-1 min-h-[44px] py-2 px-3 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-1.5 ${
                   inputMode === 'text'
                     ? 'bg-white dark:bg-[#202326] text-black dark:text-white shadow-sm'
                     : 'text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white'
@@ -1210,28 +1179,28 @@ export function ProcessPdfAnalyzer({
             )}
 
             {/* Optional Settings */}
-            <div className="space-y-3 pt-2 border-t border-black/5 dark:border-white/10">
+            <div className="grid gap-4 sm:grid-cols-2 pt-4 border-t border-black/10 dark:border-white/10">
               <div>
-                <label className="text-[10px] uppercase font-black text-black/40 dark:text-white/40 block mb-1 tracking-wider">
-                  Conformista Responsável
+                <label className="text-sm font-bold text-black/70 dark:text-white/70 block mb-1.5">
+                  Seu nome <span className="font-normal text-black/50 dark:text-white/50">(opcional)</span>
                 </label>
                 <input
                   type="text"
                   value={conformista}
                   onChange={(e) => setConformista(e.target.value)}
-                  placeholder="Nome do Conformista de Registro"
-                  className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-[#202326] border border-black/10 dark:border-white/10 rounded-xl text-xs font-medium text-black dark:text-white placeholder-black/30 dark:placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-[#00FF00]/50"
+                  placeholder="Nome de quem está conferindo"
+                  className="w-full min-h-[48px] px-3.5 py-2.5 bg-gray-50 dark:bg-[#202326] border border-black/15 dark:border-white/15 rounded-xl text-base font-medium text-black dark:text-white placeholder-black/30 dark:placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-[#00FF00]/50"
                 />
               </div>
 
               <div>
-                <label className="text-[10px] uppercase font-black text-black/40 dark:text-white/40 block mb-1 tracking-wider">
-                  Tipo de Documento Esperado
+                <label className="text-sm font-bold text-black/70 dark:text-white/70 block mb-1.5">
+                  Tipo de documento <span className="font-normal text-black/50 dark:text-white/50">(opcional)</span>
                 </label>
                 <select
                   value={docTypeHint}
                   onChange={(e) => setDocTypeHint(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-gray-50 dark:bg-[#202326] border border-black/10 dark:border-white/10 rounded-xl text-xs font-medium text-black dark:text-white focus:outline-none focus:ring-1 focus:ring-[#00FF00]/50"
+                  className="w-full min-h-[48px] px-3.5 py-2.5 bg-gray-50 dark:bg-[#202326] border border-black/15 dark:border-white/15 rounded-xl text-base font-medium text-black dark:text-white focus:outline-none focus:ring-1 focus:ring-[#00FF00]/50"
                 >
                   <option value="auto" className="dark:bg-[#16181A] dark:text-white">Auto-detectar pelo conteúdo do PDF</option>
                   <option value="DD - Documento de Despesa" className="dark:bg-[#16181A] dark:text-white">DD - Documento de Despesa</option>
@@ -1689,78 +1658,13 @@ export function ProcessPdfAnalyzer({
               </div>
             )}
 
-            {/* Quick Demo Preloads (available always) */}
-            <div className="p-3 bg-gray-50 dark:bg-[#1a1c1e] rounded-xl border border-black/5 dark:border-white/10 space-y-2">
-              <span className="text-[9px] uppercase font-black text-black/50 dark:text-white/50 tracking-widest block">
-                Processos de simulação (dados fictícios, apenas para demonstração):
-              </span>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => loadDemoCase('unir_poco_redondo')}
-                  className="col-span-2 sm:col-span-3 px-2 py-2 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 rounded-lg text-[10px] font-black transition-all text-center truncate flex items-center justify-center gap-1.5 shadow-sm"
-                  title="Processo Anexado: UNIR Locações - Poço Redondo (Limpeza Contrato 52/2025 - R$ 15.031,40)"
-                >
-                  <Building2 className="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" /> ⭐ UNIR Locações (Poço Redondo - Contrato 52/2025)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loadDemoCase('taxas_crea')}
-                  className="px-2 py-1.5 bg-white dark:bg-[#202326] hover:border-blue-500 border border-black/10 dark:border-white/10 text-blue-700 dark:text-blue-300 rounded-lg text-[10px] font-bold transition-all text-center truncate flex items-center justify-center gap-1"
-                  title="Taxas CREA-SE (ARTs / Boletos BB / Parecer e Docs SIAFI)"
-                >
-                  <Landmark className="w-3 h-3 shrink-0 text-blue-600 dark:text-blue-400" /> CREA-SE
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loadDemoCase('mulheres_mil')}
-                  className="px-2 py-1.5 bg-white dark:bg-[#202326] hover:border-purple-500 border border-black/10 dark:border-white/10 text-purple-700 dark:text-purple-300 rounded-lg text-[10px] font-bold transition-all text-center truncate flex items-center justify-center gap-1"
-                  title="Mulheres Mil - Folha de Pagamento com 16 Bolsistas e Docs SIAFI"
-                >
-                  <Briefcase className="w-3 h-3 shrink-0 text-purple-600 dark:text-purple-400" /> Mulheres Mil
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loadDemoCase('auxilio_estudantil')}
-                  className="px-2 py-1.5 bg-white dark:bg-[#202326] hover:border-emerald-500 border border-black/10 dark:border-white/10 text-emerald-700 dark:text-emerald-300 rounded-lg text-[10px] font-bold transition-all text-center truncate flex items-center justify-center gap-1"
-                  title="Auxílio Estudantil MNR (Dispensa Legal de NF e Análise Contábil)"
-                >
-                  <GraduationCap className="w-3 h-3 shrink-0 text-emerald-600 dark:text-emerald-400" /> Auxílio Estudantil
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loadDemoCase('divergencia_calculo')}
-                  className="px-2 py-1.5 bg-white dark:bg-[#202326] hover:border-rose-500 border border-black/10 dark:border-white/10 text-rose-700 dark:text-rose-300 rounded-lg text-[10px] font-bold transition-all text-center truncate flex items-center justify-center gap-1"
-                  title="Divergência de Cálculo IN 1234/12"
-                >
-                  <Calculator className="w-3 h-3 shrink-0 text-rose-600 dark:text-rose-400" /> Divergência
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loadDemoCase('com_restricao')}
-                  className="px-2 py-1.5 bg-white dark:bg-[#202326] hover:border-amber-500 border border-black/10 dark:border-white/10 text-amber-700 dark:text-amber-300 rounded-lg text-[10px] font-bold transition-all text-center truncate flex items-center justify-center gap-1"
-                  title="Serviço Comercial com Restrições (Falta de Ateste e CND Vencida)"
-                >
-                  <AlertTriangle className="w-3 h-3 shrink-0 text-amber-600 dark:text-amber-400" /> Com Ocorrência
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loadDemoCase('sem_restricao')}
-                  className="px-2 py-1.5 bg-white dark:bg-[#202326] hover:border-green-500 border border-black/10 dark:border-white/10 text-black dark:text-white rounded-lg text-[10px] font-bold transition-all text-center truncate flex items-center justify-center gap-1"
-                  title="Compra de Material Didático Regular"
-                >
-                  <CheckCircle2 className="w-3 h-3 shrink-0 text-emerald-600 dark:text-[#00FF00]" /> Sem Ocorrência
-                </button>
-              </div>
-            </div>
-
             {/* Trigger Button & Clear Context Actions */}
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => runAnalysis()}
                 disabled={isAnalyzing || (!fileBase64 && !pastedText.trim())}
-                className={`flex-1 py-3.5 px-4 rounded-xl text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all shadow-md ${
+                className={`flex-1 min-h-[56px] py-3.5 px-4 rounded-2xl text-base font-black flex items-center justify-center gap-2 transition-all shadow-md ${
                   isAnalyzing || (!fileBase64 && !pastedText.trim())
                     ? 'bg-gray-200 dark:bg-white/10 text-black/30 dark:text-white/30 cursor-not-allowed shadow-none'
                     : 'bg-black dark:bg-[#00FF00] text-[#00FF00] dark:text-black hover:bg-neutral-800 dark:hover:bg-[#00DD00] active:scale-[0.98]'
@@ -1806,64 +1710,32 @@ export function ProcessPdfAnalyzer({
           </div>
 
           {/* Guidelines Box */}
-          <div className="bg-white dark:bg-[#16181A] p-4 rounded-2xl shadow-sm border border-black/5 dark:border-white/10 space-y-2 text-xs transition-colors">
-            <h4 className="text-[10px] font-black uppercase tracking-widest text-black/50 dark:text-white/50 flex items-center gap-1.5">
-              <Info className="w-3.5 h-3.5 text-black dark:text-white" /> Critérios de Auditoria Automática
-            </h4>
-            <ul className="space-y-1.5 text-[11px] text-black/70 dark:text-white/70 list-disc pl-4 leading-relaxed">
+          <details className="group bg-white dark:bg-[#16181A] rounded-2xl shadow-sm border border-black/10 dark:border-white/10 transition-colors">
+            <summary className="cursor-pointer list-none px-5 py-4 min-h-[52px] flex items-center gap-2 text-base font-bold text-black dark:text-white">
+              <Info className="w-5 h-5 shrink-0" /> Critérios técnicos da conferência
+              <span className="ml-auto text-sm font-semibold text-black/50 dark:text-white/50 group-open:hidden">ver</span>
+              <span className="ml-auto text-sm font-semibold text-black/50 dark:text-white/50 hidden group-open:inline">fechar</span>
+            </summary>
+            <ul className="px-5 pb-5 space-y-2 text-sm text-black/75 dark:text-white/75 list-disc pl-9 leading-relaxed">
               <li><strong>Natureza de Despesa:</strong> Distinção automática entre Aquisição/Serviço (exige NF e SICAF) e Auxílios/Bolsas Estudantis (dispensa formal de NF conforme Lei 4.320/64).</li>
               <li><strong>Rigor Contábil:</strong> Auditoria minuciosa da escrita no campo OBSERVAÇÃO de NS/NL/OB conforme a Macrofunção SIAFI 020314.</li>
               <li><strong>Tributos:</strong> Exatidão de retenções da IN RFB nº 1.234/2012 e imunidade tributária de repasses estudantis.</li>
             </ul>
-          </div>
+          </details>
         </div>
 
         {/* Right: Results / Detailed Audit Report */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-12 min-w-0 space-y-5">
           {!auditResult ? (
-            <div className="bg-white dark:bg-[#16181A] p-12 rounded-2xl shadow-sm border border-black/5 dark:border-white/10 text-center space-y-4 transition-colors">
-              <div className="w-16 h-16 bg-gray-50 dark:bg-[#202326] border border-black/5 dark:border-white/10 text-black/30 dark:text-white/30 rounded-3xl flex items-center justify-center mx-auto">
-                <FileText className="w-8 h-8" />
+            <div className="bg-white dark:bg-[#16181A] px-6 py-10 sm:py-12 rounded-3xl shadow-sm border border-dashed border-black/15 dark:border-white/20 text-center space-y-3 transition-colors">
+              <div className="w-14 h-14 bg-gray-100 dark:bg-white/10 text-black/40 dark:text-white/50 rounded-2xl flex items-center justify-center mx-auto">
+                <FileText className="w-7 h-7" />
               </div>
-              <div className="space-y-1">
-                <h3 className="text-base font-bold text-black/80 dark:text-white/80 uppercase tracking-wide">
-                  Nenhum processo analisado ainda
-                </h3>
-                <p className="text-xs text-black/50 dark:text-white/50 max-w-md mx-auto leading-relaxed">
-                  Carregue o arquivo PDF do processo ao lado e clique em <strong>"Conferir o processo"</strong> ou selecione um caso de teste rápido abaixo:
-                </p>
-              </div>
-
-              <div className="pt-2 flex flex-wrap justify-center gap-2 max-w-lg mx-auto">
-                <button
-                  type="button"
-                  onClick={() => loadDemoCase('unir_poco_redondo')}
-                  className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-md active:scale-95"
-                >
-                  <Building2 className="w-4 h-4 text-emerald-200" /> ⭐ UNIR Poço Redondo (Anexo)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loadDemoCase('taxas_crea')}
-                  className="px-3 py-2 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-300 dark:border-blue-800/60 text-blue-800 dark:text-blue-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
-                >
-                  <Landmark className="w-4 h-4" /> Taxas CREA-SE
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loadDemoCase('auxilio_estudantil')}
-                  className="px-3 py-2 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
-                >
-                  <GraduationCap className="w-4 h-4" /> Auxílio Estudantil
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loadDemoCase('com_restricao')}
-                  className="px-3 py-2 bg-white dark:bg-[#202326] hover:bg-red-50 dark:hover:bg-red-950/40 border border-red-300 dark:border-red-800/60 text-red-700 dark:text-red-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
-                >
-                  <AlertTriangle className="w-4 h-4" /> Serviços com Restrições
-                </button>
-              </div>
+              <h3 className="text-xl font-bold text-black dark:text-white">O resultado aparece aqui</h3>
+              <p className="text-base text-black/65 dark:text-white/70 max-w-xl mx-auto leading-relaxed">
+                Envie o PDF público acima e clique em <strong>“Conferir o processo”</strong> — ou teste
+                agora com um dos exemplos fictícios no topo da página.
+              </p>
             </div>
           ) : (
             <div ref={resultRef} className="space-y-5 text-base animate-in fade-in slide-in-from-bottom-2 duration-300 scroll-mt-24">
@@ -2342,7 +2214,7 @@ export function ProcessPdfAnalyzer({
               {activeDetailTab === 'visao_geral' && (
                 <div className="space-y-4">
                   {/* METADATA SUMMARY CARDS */}
-              <div className="bg-white dark:bg-[#16181A] p-5 rounded-2xl shadow-sm border border-black/5 dark:border-white/10 space-y-4 transition-colors">
+              <div className="bg-white dark:bg-[#16181A] p-5 sm:p-6 rounded-3xl shadow-sm border border-black/10 dark:border-white/10 space-y-5 transition-colors">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <h4 className="text-xs font-black uppercase tracking-widest text-black/60 dark:text-white/60 flex items-center gap-2">
                     <FileText className="w-4 h-4 text-black dark:text-white" />
@@ -2689,7 +2561,7 @@ export function ProcessPdfAnalyzer({
 
               {/* TAB 5: ESCRITA CONTÁBIL (MACROFUNÇÃO SIAFI 020314) */}
               {activeDetailTab === 'escrita_contabil' && (
-                <div className="bg-white dark:bg-[#16181A] p-5 rounded-2xl shadow-sm border border-black/5 dark:border-white/10 space-y-4 transition-colors">
+                <div className="bg-white dark:bg-[#16181A] p-5 sm:p-6 rounded-3xl shadow-sm border border-black/10 dark:border-white/10 space-y-5 transition-colors">
                   {auditResult.analiseDescricaoContabil ? (
                     <>
                       <div className="flex items-center justify-between flex-wrap gap-2">

@@ -6,7 +6,12 @@
   html, body {
     scrollbar-width: none;
     -ms-overflow-style: none;
+    overflow-x: clip;
+    max-width: 100%;
   }
+  *, *::before, *::after { min-width: 0; }
+  img, svg, video { max-width: 100%; }
+  p, h1, h2, h3, li, button { overflow-wrap: break-word; hyphens: none; }
   
   html.dark {
     color-scheme: dark;

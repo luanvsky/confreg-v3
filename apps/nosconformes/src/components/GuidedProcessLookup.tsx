@@ -34,11 +34,12 @@ export function GuidedProcessLookup({ onIrParaEnvio }: Props) {
   return (
     <section
       aria-label="Conferir pelo número do processo"
-      className="bg-[#141414] text-white p-5 sm:p-6 rounded-2xl shadow-lg border border-white/10 space-y-5"
+      className="bg-[#141414] text-white p-5 sm:p-6 rounded-3xl shadow-lg border border-white/10 space-y-5 h-full"
     >
       <div>
-        <h3 className="text-xl sm:text-2xl font-bold tracking-tight">
-          Conferir pelo número do processo
+        <p className="text-sm font-black uppercase tracking-[0.18em] text-[#00FF00]">Não tem o PDF?</p>
+        <h3 className="mt-1.5 text-2xl font-black tracking-tight leading-tight">
+          Busque pelo número do processo
         </h3>
         <p className="text-base text-white/85 mt-2 leading-relaxed max-w-3xl">
           Você não precisa enviar o processo inteiro da sua conta do SEI. Busque só a
@@ -90,7 +91,7 @@ export function GuidedProcessLookup({ onIrParaEnvio }: Props) {
                 href={PESQUISA_PUBLICA_SEI_IFS}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#00FF00] text-black font-black px-4 py-2.5 text-base hover:brightness-110 active:scale-[0.98] transition"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#00FF00] text-black font-black px-4 py-3 min-h-[48px] text-base hover:brightness-110 active:scale-[0.98] transition"
               >
                 Abrir a Pesquisa Pública do SEI/IFS <ExternalLink className="w-4 h-4" />
               </a>
@@ -116,7 +117,7 @@ export function GuidedProcessLookup({ onIrParaEnvio }: Props) {
               <button
                 type="button"
                 onClick={onIrParaEnvio}
-                className="inline-flex items-center gap-2 rounded-xl border-2 border-white/40 text-white font-bold px-4 py-2.5 text-base hover:bg-white/10 active:scale-[0.98] transition"
+                className="inline-flex items-center gap-2 rounded-xl border-2 border-white/40 text-white font-bold px-4 py-3 min-h-[48px] text-base hover:bg-white/10 active:scale-[0.98] transition"
               >
                 Ir para a área de envio <ArrowDown className="w-4 h-4" />
               </button>
