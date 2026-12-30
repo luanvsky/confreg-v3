@@ -50,6 +50,7 @@ import { exportToPdfReport } from '../utils/pdfExport';
 import { buildSeiCompiledAnalysis } from '../utils/seiModelHelper';
 import { GlobalAiConfig } from './GlobalSettingsModal';
 import { VEREDITO_LEIGO, estadoLeigo, codigoLeigo, vereditoDe } from '../i18n-leigo';
+import { GuidedProcessLookup } from './GuidedProcessLookup';
 
 interface ProcessPdfAnalyzerProps {
   conformistaPadrao: string;
@@ -1053,8 +1054,15 @@ export function ProcessPdfAnalyzer({
 
       </div>
 
+      {/* Fluxo guiado seguro: app nunca acessa o SEI; pessoa busca a parte pública */}
+      <GuidedProcessLookup
+        onIrParaEnvio={() =>
+          document.getElementById('area-envio-pdf')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+      />
+
       {/* Upload and Configuration Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div id="area-envio-pdf" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start scroll-mt-24">
         {/* Left: Upload Box & Parameters */}
         <div className="lg:col-span-5 space-y-4">
           <div className="bg-white dark:bg-[#16181A] p-5 rounded-2xl shadow-sm border border-black/5 dark:border-white/10 space-y-4 transition-colors">
@@ -1163,7 +1171,7 @@ export function ProcessPdfAnalyzer({
                       Clique aqui para escolher o PDF
                     </div>
                     <p className="text-sm text-black/65 dark:text-white/70 leading-relaxed max-w-sm mx-auto">
-                      Use o arquivo do SEI: no processo, clique em “Gerar Arquivo PDF do Processo”. Também pode arrastar o arquivo para cá.
+                      Envie só o PDF público, baixado da Pesquisa Pública sem login (passo a passo acima). Não envie PDF baixado da sua conta do SEI. Também pode arrastar o arquivo para cá.
                     </p>
                   </div>
                 )}
