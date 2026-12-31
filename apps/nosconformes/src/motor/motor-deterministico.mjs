@@ -27,7 +27,7 @@ const PAPEIS = [
   { papel: 'instrumento_cobranca', re: /instrumento\s+de\s+cobran/i, exige: false },
   { papel: 'documento_habil', re: /planilha\s+de\s+pagamento|rela[cç][aã]o\s+de\s+pagamento|nota\s+fiscal|nfs-?e|^nota\s+\d|\bfatura\b|recibo|\bRMA\b|\bRMB\b|folha\s+de\s+pagamento/i, exige: true },
   { papel: 'liquidacao',      re: /escritura|nota\s+de\s+sistema|nota\s+de\s+lan[cç]amento|^NS\b|^NL\b/i, exige: false },
-  { papel: 'pagamento',       re: /ordem\s+banc[aá]ria|^OB\b|comprovante\s+de\s+pagamento|extrato/i,      exige: false },
+  { papel: 'pagamento',       re: /ordens?\s+banc[aá]rias?|^OB\b|comprovante\s+de\s+pagamento|extrato/i,      exige: false },
   { papel: 'retencao',        re: /\bDARF\b|^DF\b|guia\s+de\s+recolhimento|\bGPS\b|\bGRU\b/i,             exige: false },
   { papel: 'despacho',        re: /despacho|parecer|memorando|of[ií]cio/i,                                exige: true },
 ]
@@ -175,7 +175,7 @@ function montarDocumentos (extracao, paginas) {
 /* =====================================================================
    Etapa 2 - conferência de valores
    ===================================================================== */
-function conferirValores (docs) {
+function conferirValores (docs, totalRetencoesConhecido = 0) {
   /* Agrupa os valores de referência por papel. Documentos do mesmo papel com
      valores diferentes entre si já são, por si, um achado. */
   const porPapel = new Map()
@@ -199,7 +199,7 @@ function conferirValores (docs) {
     // relação só viram base quando não há documento fiscal com valor.
     const base = papelDoHabil.find((d) => /nota\s+fiscal|fatura|recibo/i.test(d.tipo || '')) || papelDoHabil[0]
     const retencoes = docs.filter((d) => d.papel === 'retencao' && d.referencia !== null)
-    const totalRetencoes = retencoes.reduce((acc, d) => acc + d.referencia, 0)
+    const totalRetencoes = Math.max(retencoes.reduce((acc, d) => acc + d.referencia, 0), totalRetencoesConhecido || 0)
     for (const outro of [...liquidacao, ...pagamento]) {
       if (outro.referencia === null) continue
       // Pagamento líquido + deduções (DARF/GRU/GPS) = valor do hábil:
@@ -259,6 +259,7 @@ function conferirInstrucao (docs, extracao) {
   }
 
   const temAutorizacao = docs.some((d) => d.papel === 'despacho_autorizacao')
+    || docs.some((d) => d.papel === 'pagamento' && /ass\.?\s*ordenador|assinatura do ordenador/i.test(d.texto || ''))
   if (!temAutorizacao && docs.length) {
     achados.push({
       codigo: '003',
@@ -397,13 +398,15 @@ export function montarParecer (extracao, paginas) {
   }
 
   const docs = montarDocumentos(extracao, paginas)
-  const { conferencias, divergencias } = conferirValores(docs)
+  /* Camada detalhada determinística: inventário com evidência, aritmética
+     de retenções, divergências cadastrais/competência e segregação. Roda
+     antes do confronto hábil × pagamento para a diferença explicada pelas
+     retenções não virar divergência. */
+  const detalhada = analiseDetalhada(docs)
+  const { conferencias, divergencias } = conferirValores(docs, detalhada.valoresResumo?.totalRetencoes?.valor || 0)
   const { achados: achadosInstrucao, observacoes, emImagem } = conferirInstrucao(docs, extracao)
 
   const textoTotal = docs.map((d) => d.texto).join('\n')
-  /* Camada detalhada determinística: inventário com evidência, aritmética
-     de retenções, divergências cadastrais/competência e segregação. */
-  const detalhada = analiseDetalhada(docs)
   observacoes.push(...detalhada.observacoes)
   const achados = [...achadosInstrucao, ...divergencias, ...detalhada.achados]
 
@@ -458,6 +461,7 @@ export function montarParecer (extracao, paginas) {
   const pendencias = []
   const habilComValor = docs.filter((d) => d.papel === 'documento_habil' && d.referencia !== null)
   const autorizacaoAssinada = docs.some((d) => d.papel === 'despacho_autorizacao' && d.assinaturas.length > 0)
+    || docs.some((d) => d.papel === 'pagamento' && /ass\.?\s*ordenador|assinatura do ordenador/i.test(d.texto || ''))
   const conferenciaPositiva = conferencias.some((c) => c.bate && !c.estimado)
   if (extracao.textoSemPaginas) pendencias.push('Texto sem páginas estruturadas: não é possível atribuir valores e assinaturas a cada documento. Envie o PDF do processo gerado no SEI.')
   if (!habilComValor.length && docs.some((d) => d.papel === 'documento_habil')) pendencias.push('Documento hábil sem valor de referência legível: conferência de valores não realizada.')

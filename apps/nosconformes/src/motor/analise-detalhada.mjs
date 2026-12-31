@@ -31,12 +31,13 @@ export function extrairRotulados(texto) {
   const defs = [
     ['inss', /\binss\b|contribui[cç][aã]o\s+previdenci[aá]ria\s*[-–]?\s*retida/i],
     ['iss', /reten[cç][aã]o\s+do\s+issqn|\biss(?:qn)?\s+retido\b|\biss\b/i],
-    ['pisCofinsCsll', /contribui[cç][oõ]es\s+sociais\s*[-–]?\s*retidas|pis\s*\/?\s*cofins\s*\/?\s*csll(?:\s+retidos?)?|pis\/cofins/i],
+    ['pisCofinsCsll', /contribui[cç][oõ]es\s+sociais\s*[-–]?\s*retidas|pis\s*\/?\s*cofins\s*\/?\s*csll(?:\s+retidos?)?|pis\/cofins|retido\s+pcc|\bpcc\b/i],
     ['ir', /\b(?:irrf|imposto\s+de\s+renda)\b|\bir\b(?!\s*[-–])/i],
     ['contaVinculada', /conta\s+vinculada/i],
-    ['totalRetencoes', /total\s+(?:das\s+)?reten[cç][oõ]es|reten[cç][oõ]es\s+(?:somadas|total)/i],
+    ['totalRetencoes', /total\s+(?:das\s+)?reten[cç][oõ]es|reten[cç][oõ]es\s+(?:somadas|total)|valor\s+total\s+retido/i],
     ['liquido', /valor\s+l[ií]quido|l[ií]quido\s+a\s+(?:pagar|receber)|\bl[ií]quido\b/i],
     ['bruto', /valor\s+bruto|total\s+bruto|valor\s+da\s+opera[cç][aã]o|valor\s+total\s+da\s+nfs-?e|total\s+do\s+faturamento|valor\s+faturado|\bbruto\b/i],
+    ['desconto', /vl\.?\s*desconto|valor\s+do\s+desconto|desconto\s+contratual|taxa\s*:\s*-/i],
     ['glosa', /\bglosa\b/i],
   ]
   const excluir = (chave, linha) => {
@@ -59,6 +60,49 @@ export function extrairRotulados(texto) {
       && !/^\(?\s*[0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2}\s*\)?$/.test(linha || '')) return null
     const vals = valoresDaLinha(linha); return vals.length ? vals[0] : null
   }
+  // Valores monetários com posição; percentual ("IR 1,20%") não é valor.
+  const valoresComPos = (linha) => {
+    const out = []; let m; const re = new RegExp(RE_MOEDA.source, 'g')
+    while ((m = re.exec(linha)) !== null) {
+      if (/^\s*%/.test(linha.slice(m.index + m[0].length))) continue
+      out.push({ valor: num(m[1] || m[2]), pos: m.index })
+    }
+    return out
+  }
+  // Colunas desmontadas pela extração: sequência de linhas só com rótulo,
+  // seguida de sequência de linhas só com valor, em igual quantidade
+  // (totalizadores de relatório de retenções). Atribui na ordem.
+  {
+    const marcaUnica = (linha) => {
+      if (!linha || valoresComPos(linha).length) return null
+      const ms = defs.filter(([, re]) => re.test(linha))
+      return ms.length === 1 ? { chave: ms[0][0], excluido: excluir(ms[0][0], linha) } : null
+    }
+    for (let i = 0; i < linhas.length; i++) {
+      if (!marcaUnica(linhas[i])) continue
+      const rotulos = []; let j = i
+      while (j < linhas.length) {
+        if (!linhas[j]) { j++; continue }
+        const m = marcaUnica(linhas[j]); if (!m) break
+        rotulos.push({ ...m, linha: linhas[j] }); j++
+      }
+      const valores = []
+      while (j < linhas.length && valores.length < rotulos.length) {
+        if (!linhas[j]) { j++; continue }
+        const v = valorSozinho(linhas[j]); if (v == null) break
+        valores.push(v); j++
+      }
+      if (rotulos.length >= 3 && valores.length === rotulos.length
+        && rotulos.some((r) => ['totalRetencoes', 'bruto'].includes(r.chave))) {
+        rotulos.forEach((r, idx) => {
+          if (!rot[r.chave] && !r.excluido) {
+            rot[r.chave] = { valor: valores[idx], linha: `${r.linha}: R$ ${moeda(valores[idx])}` }
+          }
+        })
+        i = j - 1
+      }
+    }
+  }
   for (let i = 0; i < linhas.length; i++) {
     const linha = linhas[i]; if (!linha) continue
     // ISS declarado não retido: registra o fato, sem valor de retenção.
@@ -66,14 +110,40 @@ export function extrairRotulados(texto) {
       const perto = [linha, linhas[i + 1] || '', linhas[i + 2] || ''].join(' ')
       if (/n[aã]o\s+retido|\(\s*x\s*\)\s*n[aã]o/i.test(perto)) rot.issNaoRetido = { valor: null, linha: perto.slice(0, 220) }
     }
+    // Rótulos da linha, em ordem de aparição. Cada rótulo só enxerga o
+    // segmento até o próximo rótulo: em "VL BRUTO R$ 4.978,48 - VL DESCONTO
+    // R$ 1.393,97 - VL LIQUIDO R$ 3.584,51" o bruto é o primeiro valor, não
+    // o último da linha (erro que igualava bruto e líquido na tela).
+    const marcas = []
     for (const [chave, re] of defs) {
-      if (rot[chave] || !re.test(linha) || excluir(chave, linha)) continue
-      const vals = valoresDaLinha(linha)
-      if (vals.length) { rot[chave] = { valor: vals[vals.length - 1], linha: linha.slice(0, 220) }; continue }
+      const m = linha.match(re)
+      if (m) marcas.push({ chave, pos: m.index, fim: m.index + m[0].length, excluido: excluir(chave, linha) })
+    }
+    marcas.sort((a, b) => a.pos - b.pos)
+    const vals = valoresComPos(linha)
+    marcas.forEach((marca, idx) => {
+      if (rot[marca.chave] || marca.excluido) return
+      const limite = idx + 1 < marcas.length ? marcas[idx + 1].pos : linha.length
+      const noSegmento = vals.filter((v) => v.pos >= marca.fim && v.pos < limite)
+      if (noSegmento.length) {
+        rot[marca.chave] = { valor: noSegmento[0].valor, linha: linha.slice(0, 220) }
+      }
+    })
+    if (vals.length) continue
+    // Sem valor na linha: layout em colunas (DANFSe/totalizadores), rótulos
+    // numa linha e valores na seguinte, na mesma ordem e quantidade.
+    let j = i + 1; while (j < linhas.length && !linhas[j]) j++
+    const valsSeguinte = valoresComPos(linhas[j] || '')
+    if (marcas.length >= 2 && valsSeguinte.length === marcas.length) {
+      marcas.forEach((marca, idx) => {
+        if (!rot[marca.chave] && !marca.excluido) {
+          rot[marca.chave] = { valor: valsSeguinte[idx].valor, linha: `${linha} → ${linhas[j]}`.slice(0, 220) }
+        }
+      })
+    } else if (marcas.length === 1 && !rot[marcas[0].chave] && !marcas[0].excluido) {
       // Layout DANFSe: valor sozinho na próxima linha não vazia.
-      let j = i + 1; while (j < linhas.length && !linhas[j]) j++
       const v = valorSozinho(linhas[j])
-      if (v != null) rot[chave] = { valor: v, linha: `${linha}: R$ ${moeda(v)}`.slice(0, 220) }
+      if (v != null) rot[marcas[0].chave] = { valor: v, linha: `${linha}: R$ ${moeda(v)}`.slice(0, 220) }
     }
   }
   return rot
@@ -134,14 +204,18 @@ function contratosDe(texto) {
 }
 function nfseDe(texto, tipo) {
   const t = String(texto || '')
-  return rotuloNumero(t, /n[uú]mero\s+da\s+nfs-?e\s*\n?\s*(\d{5,})/i)
-    || rotuloNumero(t, /nfs-?e\s*(?:n[ºo°.]?\s*)?(\d{6,})/i)
-    || rotuloNumero(t, /nota\s+fiscal\s*(?:n[ºo°.]?\s*)?(\d{5,})/i)
-    || (/^nota\s+\d/i.test(tipo || '') ? rotuloNumero(tipo, /^nota\s+(\d{5,})/i) : null)
+  // Número da nota tem poucos dígitos; a chave de acesso (44 dígitos) não é
+  // número de NFS-e e não pode virar "divergência" entre peças.
+  return rotuloNumero(t, /n[uú]mero\s+da\s+nfs-?e\s*\n?\s*(\d{1,12})(?!\d)/i)
+    || rotuloNumero(t, /nfs-?e\s*(?:n[ºo°.]?\s*)(\d{5,12})(?!\d)/i)
+    || rotuloNumero(t, /nota\s+fiscal\s*(?:n[ºo°.]?\s*)(\d{5,12})(?!\d)/i)
+    || (/^nota\s+\d/i.test(tipo || '') ? rotuloNumero(tipo, /^nota\s+(\d{5,12})(?!\d)/i) : null)
 }
 function empenhoDe(texto) {
-  const m = String(texto || '').match(/\b(20\d{2})NE0*(\d{1,6})\b/i)
-  return m ? `${m[1]}NE${m[2].padStart(6, '0')}` : null
+  // NE tem exatamente 6 dígitos; inscrição "2026NE000869400" (NE + fonte)
+  // não é outro empenho.
+  const m = String(texto || '').match(/\b(20\d{2})NE(\d{6})(?!\d)/i)
+  return m ? `${m[1]}NE${m[2]}` : null
 }
 
 /** docs: documentos do motor (numero, tipo, papel, paginas, texto, valores, assinaturas, referencia). */
@@ -198,7 +272,16 @@ export function analiseDetalhada(docs) {
   const totRetValor = totRetRot ? totRetRot.rot.totalRetencoes.valor
     : (somaComp > 0 ? Math.round(somaComp * 100) / 100 : null)
   const totRet = totRetValor != null ? { rot: { totalRetencoes: { valor: totRetValor, linha: totRetRot ? totRetRot.rot.totalRetencoes.linha : 'Soma dos componentes de retenção identificados na nota.' } } } : null
-  if (bruto && liquido && totRet) {
+  const desconto = preferir('desconto')
+  if (bruto && liquido && desconto && desconto.rot.desconto.valor > 0) {
+    // Gerenciadora/fatura com desconto contratual: líquido = bruto − desconto;
+    // as retenções são deduzidas depois, no pagamento, e conferem à parte.
+    conferir('Valor bruto − desconto × valor líquido', liquido.rot.liquido.valor,
+      Math.round((bruto.rot.bruto.valor - desconto.rot.desconto.valor) * 100) / 100,
+      [bruto.rot.bruto.linha, desconto.rot.desconto.linha, liquido.rot.liquido.linha],
+      'Bruto menos o desconto contratual é igual ao líquido da fatura.', 'Bruto menos o desconto não fecha com o líquido informado.')
+    if (totRet) observacoes.push(`Retenções de R$ ${moeda(totRetValor)} são deduzidas do líquido da fatura no pagamento (líquido final de R$ ${moeda(liquido.rot.liquido.valor - totRetValor)}): confira a ordem bancária e os recolhimentos.`)
+  } else if (bruto && liquido && totRet) {
     conferir('Soma das retenções × bruto − líquido', bruto.rot.bruto.valor - liquido.rot.liquido.valor, totRetValor,
       [bruto.rot.bruto.linha, liquido.rot.liquido.linha],
       'A soma das retenções bate com a diferença entre bruto e líquido.', 'A soma das retenções não bate com a diferença entre bruto e líquido.')
@@ -211,7 +294,10 @@ export function analiseDetalhada(docs) {
   // 3) Percentuais esperados sobre o bruto (INSS 11%, ISS 5%, PIS/COFINS/CSLL 4,65%)
   if (bruto) {
     for (const [chave, pct, nome] of [['inss', 0.11, 'INSS (11% do bruto)'], ['iss', 0.05, 'ISS (5% do bruto)'], ['pisCofinsCsll', 0.0465, 'PIS/COFINS/CSLL (4,65% do bruto)']]) {
-      const achou = primeiro(chave)
+      // Percentual só sobre a base da própria nota: retenção de credenciado
+      // em relatório de consumo tem base parcial, não o bruto da fatura.
+      const achou = porDoc.find((p) => p.rot[chave]
+        && (p.doc.papel === 'documento_habil' || /nota|fatura|ranfs/i.test(p.doc.tipo || '')))
       if (achou && achou.rot[chave].valor === 0) {
         observacoes.push(`${nome.split(' (')[0]} consta zerado na nota (${achou.doc.tipo} ${achou.doc.numero}): sem retenção destacada, não há percentual a conferir. Confira se a não retenção tem suporte (ex.: locação sem mão de obra).`)
       } else if (achou) conferir(nome, Math.round(bruto.rot.bruto.valor * pct * 100) / 100, achou.rot[chave].valor,
@@ -221,7 +307,8 @@ export function analiseDetalhada(docs) {
   }
     // IR: alíquota varia por serviço (1,5% a 4,8% na IN 1.234/2012);
     // confere contra a alíquota conhecida mais próxima, sem inventar.
-    const irAchou = primeiro('ir')
+    const irAchou = porDoc.find((p) => p.rot.ir
+      && (p.doc.papel === 'documento_habil' || /nota|fatura|ranfs/i.test(p.doc.tipo || '')))
     if (irAchou && irAchou.rot.ir.valor > 0) {
       const aliquotas = [0.015, 0.024, 0.036, 0.048]
       const melhor = aliquotas.reduce((a, b) =>
@@ -261,27 +348,35 @@ export function analiseDetalhada(docs) {
     }
   }
   for (const [campo, nome] of [['nfse', 'NFS-e'], ['empenho', 'Empenho']]) {
-    const vals = [...new Set(porDoc.map((p) => p[campo]).filter(Boolean))]
+    // Anexo com notas de vários credenciados cita muitas NFS-e: só o
+    // documento hábil identifica a nota do pagamento.
+    const fonte = campo === 'nfse' ? porDoc.filter((p) => p.doc.papel === 'documento_habil') : porDoc
+    const vals = [...new Set(fonte.map((p) => p[campo]).filter(Boolean))]
     if (vals.length > 1) achados.push({ codigo: '001', titulo: `${nome} divergente entre documentos`, detalhe: `As peças citam ${nome.toLowerCase()} diferentes: ${vals.join(' × ')}.`, evidencias: [], recomendacao: `Confirmar o ${nome.toLowerCase()} correto e corrigir a citação divergente.` })
   }
   // 7) Segregação: PIS/COFINS/CSLL aglutinado no IR ou ausente na escrituração
   const escrituracao = porDoc.find((p) => p.doc.papel === 'liquidacao' || /escritura|nota\s+de\s+sistema/i.test(p.doc.tipo || ''))
-  const fontePis = porDoc.find((p) => p.rot.pisCofinsCsll && p !== escrituracao)
-  const fonteIr = porDoc.find((p) => p.rot.ir && p !== escrituracao)
-  if (escrituracao && fontePis && !escrituracao.rot.pisCofinsCsll) {
+  // Fonte dos componentes: a peça do total de retenções (relatório/nota),
+  // não um anexo com nota de credenciado isolada.
+  const docTotalRet = porDoc.find((p) => p.rot.totalRetencoes && p !== escrituracao && p.rot.totalRetencoes.valor > 0)
+  const fontePis = (docTotalRet?.rot.pisCofinsCsll ? docTotalRet : null)
+    || porDoc.find((p) => p.rot.pisCofinsCsll && p.rot.pisCofinsCsll.valor > 0 && p !== escrituracao)
+  const fonteIr = (docTotalRet?.rot.ir ? docTotalRet : null)
+    || porDoc.find((p) => p.rot.ir && p.rot.ir.valor > 0 && p !== escrituracao)
+  if (escrituracao && fontePis && fontePis.rot.pisCofinsCsll.valor > 0 && !escrituracao.rot.pisCofinsCsll) {
     const irEsc = escrituracao.rot.ir?.valor
-    // NS sem rótulos: o total das retenções aparece num evento só, sem
-    // segregar IR × PIS/COFINS/CSLL — também é aglutinação.
-    const totFonte = porDoc.find((p) => p.rot.totalRetencoes && p !== escrituracao)
-    const totalEsperado = totFonte ? totFonte.rot.totalRetencoes.valor
-      : (fonteIr ? Math.round((fonteIr.rot.ir.valor + fontePis.rot.pisCofinsCsll.valor) * 100) / 100 : null)
-    const totalNaEsc = totalEsperado != null && String(escrituracao.doc.texto || '').split('\n')
-      .some((l) => valoresDaLinha(l).some((v) => Math.abs(v - totalEsperado) < 0.005))
-    const aglutinado = (irEsc != null && fonteIr && Math.abs(irEsc - (fonteIr.rot.ir.valor + fontePis.rot.pisCofinsCsll.valor)) < 0.005)
-      || (totalNaEsc && !escrituracao.rot.ir && fonteIr)
+    const somaFederal = fonteIr ? Math.round((fonteIr.rot.ir.valor + fontePis.rot.pisCofinsCsll.valor) * 100) / 100 : null
+    const valorNaEsc = (v) => v != null && String(escrituracao.doc.texto || '').split('\n')
+      .some((l) => valoresDaLinha(l).some((x) => Math.abs(x - v) < 0.005))
+    // NS sem rótulos: IR+PIS/COFINS/CSLL num evento só é aglutinação, mesmo
+    // com o ISS segregado em outro evento e o total geral também presente.
+    const totalEsperado = docTotalRet ? docTotalRet.rot.totalRetencoes.valor : somaFederal
+    const aglutinado = fonteIr && ((irEsc != null && Math.abs(irEsc - somaFederal) < 0.005)
+      || (!escrituracao.rot.ir && (valorNaEsc(somaFederal) || valorNaEsc(totalEsperado))))
+    const valorAglutinado = irEsc ?? (valorNaEsc(somaFederal) ? somaFederal : totalEsperado)
     achados.push({ codigo: '001', titulo: aglutinado ? 'PIS/COFINS/CSLL aglutinado no IR na escrituração' : 'PIS/COFINS/CSLL ausente na escrituração',
       detalhe: aglutinado
-        ? `Na escrituração (${escrituracao.doc.tipo} ${escrituracao.doc.numero}) as retenções estão num valor só de R$ ${moeda(irEsc ?? totalEsperado)}, exatamente IR (R$ ${moeda(fonteIr.rot.ir.valor)}) + PIS/COFINS/CSLL (R$ ${moeda(fontePis.rot.pisCofinsCsll.valor)}) da nota, sem destaque separado das contribuições.`
+        ? `Na escrituração (${escrituracao.doc.tipo} ${escrituracao.doc.numero}) IR e PIS/COFINS/CSLL estão num valor só de R$ ${moeda(valorAglutinado)}, exatamente IR (R$ ${moeda(fonteIr.rot.ir.valor)}) + PIS/COFINS/CSLL (R$ ${moeda(fontePis.rot.pisCofinsCsll.valor)}), sem destaque separado das contribuições.`
         : `A nota destaca PIS/COFINS/CSLL de R$ ${moeda(fontePis.rot.pisCofinsCsll.valor)}, mas a escrituração (${escrituracao.doc.tipo} ${escrituracao.doc.numero}) não destaca esse valor.`,
       evidencias: [fontePis.rot.pisCofinsCsll.linha, escrituracao.rot.ir?.linha].filter(Boolean),
       recomendacao: 'Verificar o enquadramento contábil/evento e segregar IR de PIS/COFINS/CSLL, ou justificar nos autos.' })
@@ -310,21 +405,32 @@ export function analiseDetalhada(docs) {
     if (!/instrumento de cobran/i.test(semAcento(p.doc.tipo || ''))) continue
     const t = semAcento(p.doc.texto)
     const problemas = []
-    if (p.rot.liquido && bruto && totRet && totRet.rot.totalRetencoes.valor > 0
-      && Math.abs(p.rot.liquido.valor - bruto.rot.bruto.valor) < 0.005)
-      problemas.push(`valor líquido lançado igual ao bruto (R$ ${moeda(p.rot.liquido.valor)}), sem abater as retenções de R$ ${moeda(totRet.rot.totalRetencoes.valor)}`)
+    // Referência é o valor faturado do próprio instrumento: líquido igual
+    // ao faturado sem abater retenção deduzida no pagamento é inadequado,
+    // mesmo quando a fatura já vem líquida de desconto contratual.
+    const faturado = p.rot.bruto?.valor ?? bruto?.rot.bruto.valor
+    if (p.rot.liquido && faturado != null && totRet && totRet.rot.totalRetencoes.valor > 0
+      && Math.abs(p.rot.liquido.valor - faturado) < 0.005)
+      problemas.push(`valor líquido lançado igual ao faturado (R$ ${moeda(p.rot.liquido.valor)}), sem abater as retenções de R$ ${moeda(totRet.rot.totalRetencoes.valor)}`)
     if (/situacao:\s*pendente/.test(t)) problemas.push('situação Pendente')
     if (/atestado por:\s*-/.test(t)) problemas.push('campo “Atestado Por” vazio')
     if (problemas.length) achados.push({ codigo: '001', titulo: 'Instrumento de cobrança inadequado', detalhe: `No ${p.doc.tipo} ${p.doc.numero}: ${problemas.join('; ')}.`, evidencias: [p.rot.liquido?.linha].filter(Boolean), recomendacao: 'Ajustar o líquido no Contratos.gov, concluir o atesto e a situação do instrumento.' })
   }
-  // 11) ISS não retido com local da prestação divergente da incidência
+  // 11) ISS não retido com local da prestação divergente da incidência.
+  // Com ISS retido no conjunto (guias/DAM nos autos), a não retenção de uma
+  // nota isolada (ex.: credenciado do Simples) é observação, não achado.
+  const issRetidoConjunto = porDoc.some((p) => p.rot.iss && p.rot.iss.valor > 0)
   for (const p of porDoc) {
     if (!p.rot.issNaoRetido) continue
+    if (issRetidoConjunto) {
+      observacoes.push(`ISS declarado não retido em nota do ${p.doc.tipo} ${p.doc.numero}, com ISS retido em outras peças do processo. Confira o suporte da não retenção dessa nota (ex.: Simples Nacional).`)
+      continue
+    }
     const t = String(p.doc.texto || '').replace(/\s+/g, ' ')
-    const local = t.match(/Local da Presta[cç][aã]o[^:]*:?\s*([A-Za-zÀ-ÿ' ]+?)\s*\/\s*([A-Z]{2})\b/i)
-    const incid = t.match(/Munic[ií]pio Incid[eê]ncia[^/]*\/\s*([A-Za-zÀ-ÿ' ]+?)\s*\/\s*([A-Z]{2})\b/i)
-      || t.match(/Munic[ií]pio \/ Sigla UF\s+([A-Za-zÀ-ÿ' ]+?)\s*\/\s*([A-Z]{2})\b/i)
-    if (local && incid && semAcento(local[1].trim()) !== semAcento(incid[1].trim())) {
+    const local = t.match(/Local da Presta[cç][aã]o(?:\s*\/\s*Sigla UF(?:\s*\/\s*Pa[ií]s)?)?\s*:?\s*([A-Za-zÀ-ÿ'][A-Za-zÀ-ÿ' ]*?)\s*\/\s*([A-Z]{2})\b/i)
+    const incid = t.match(/Munic[ií]pio(?: de)? Incid[eê]ncia(?:\s*\/\s*Sigla UF)?\s*:?\s*([A-Za-zÀ-ÿ'][A-Za-zÀ-ÿ' ]*?)\s*\/\s*([A-Z]{2})\b/i)
+      || t.match(/Munic[ií]pio \/ Sigla UF\s+([A-Za-zÀ-ÿ'][A-Za-zÀ-ÿ' ]*?)\s*\/\s*([A-Z]{2})\b/i)
+    if (local && incid && local[1].trim().length > 2 && semAcento(local[1].trim()) !== semAcento(incid[1].trim())) {
       achados.push({ codigo: '001', titulo: 'ISS não retido e local da prestação divergente', detalhe: `Na nota (${p.doc.tipo} ${p.doc.numero}) o ISS consta “Não Retido”, o local da prestação é ${local[1].trim()}/${local[2]} e o município de incidência/tomador é ${incid[1].trim()}/${incid[2]}. Falta suporte para a não retenção.`, evidencias: [p.rot.issNaoRetido.linha], recomendacao: 'Justificar a não retenção do ISS e corrigir o local da prestação, se for o caso.' })
     } else {
       // NFS-e emitida em outro município + RANFS com prestação no município
@@ -344,10 +450,28 @@ export function analiseDetalhada(docs) {
     }
   }
 
+  // 12) SICAF com ocorrência/impeditivas indiretas sem relatório nos autos
+  if (/ocorrencias impeditivas indiretas:\s*consta/.test(semAcento(textoConjunto))
+    && !/relatorio de ocorrencias impeditivas indiretas[^.]{0,80}(nada consta|sem impedimento)/.test(semAcento(textoConjunto))) {
+    observacoes.push('O SICAF registra ocorrência e ocorrências impeditivas indiretas ("Consta"), sem o relatório correspondente nos autos. Acoste o relatório para afastar impedimento antes de concluir o registro.')
+  }
+  // 13) Repasse a terceiros divergente do líquido por centavos
+  for (const p of porDoc) {
+    const m = String(p.doc.texto || '').match(/repasse a terceiros[^0-9]{0,60}R\$\s*([0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2})/i)
+    if (m && liquido && Math.abs(num(m[1]) - liquido.rot.liquido.valor) >= 0.005
+      && Math.abs(num(m[1]) - liquido.rot.liquido.valor) <= 1) {
+      observacoes.push(`Na nota (${p.doc.tipo} ${p.doc.numero}) o repasse a terceiros é R$ ${moeda(num(m[1]))}, divergente do líquido de R$ ${moeda(liquido.rot.liquido.valor)} por R$ ${moeda(Math.abs(num(m[1]) - liquido.rot.liquido.valor))}. Confira o centavo.`)
+    }
+  }
+
   // Resumo de valores para o cartão: bruto, retenções (total e componentes)
   // e líquido, cada um com a linha de evidência e a peça de origem.
   const itemResumo = (chave) => {
-    const p = preferir(chave); if (!p) return null
+    // Componentes vêm da mesma peça do total de retenções, quando ela os
+    // traz; senão o cartão mistura nota zerada com total de relatório.
+    const p = (['ir', 'pisCofinsCsll', 'inss', 'iss', 'contaVinculada'].includes(chave)
+      && docTotalRet?.rot[chave]) ? docTotalRet : preferir(chave)
+    if (!p) return null
     return { valor: p.rot[chave].valor, evidencia: p.rot[chave].linha, documento: `${p.doc.tipo} ${p.doc.numero}`, paginas: p.doc.paginas }
   }
   const valoresResumo = {
