@@ -36,7 +36,7 @@ export function extrairRotulados(texto) {
     ['contaVinculada', /conta\s+vinculada/i],
     ['totalRetencoes', /total\s+(?:das\s+)?reten[cç][oõ]es|reten[cç][oõ]es\s+(?:somadas|total)|valor\s+total\s+retido/i],
     ['liquido', /valor\s+l[ií]quido|l[ií]quido\s+a\s+(?:pagar|receber)|\bl[ií]quido\b/i],
-    ['bruto', /valor\s+bruto|total\s+bruto|valor\s+da\s+opera[cç][aã]o|valor\s+total\s+da\s+nfs-?e|total\s+do\s+faturamento|valor\s+faturado|\bbruto\b/i],
+    ['bruto', /valor\s+bruto|total\s+bruto|valor\s+da\s+opera[cç][aã]o|valor\s+total\s+da\s+nfs-?e|total\s+do\s+faturamento|valor\s+faturado|\bbruto\b|^\s*total\s+(?=(?:r\$\s*)?[0-9])/i],
     ['desconto', /vl\.?\s*desconto|valor\s+do\s+desconto|desconto\s+contratual|taxa\s*:\s*-/i],
     ['glosa', /\bglosa\b/i],
   ]
@@ -289,6 +289,15 @@ export function analiseDetalhada(docs) {
       [bruto.rot.bruto.linha, totRet.rot.totalRetencoes.linha, liquido.rot.liquido.linha],
       'Bruto menos retenções é igual ao líquido.', 'Bruto menos retenções não fecha com o líquido informado.')
   }
+  // Sem retenção destacada e líquido igual ao bruto (ex.: locador imune):
+  // a conferência é bruto = líquido, com suporte da não retenção a conferir.
+  if (bruto && liquido && !totRet) {
+    conferir('Valor bruto × valor líquido (sem retenções)', liquido.rot.liquido.valor, bruto.rot.bruto.valor,
+      [bruto.rot.bruto.linha, liquido.rot.liquido.linha],
+      'Sem retenções, o líquido é igual ao bruto.', 'Sem retenções destacadas, bruto e líquido divergem.')
+    const imune = porDoc.find((p) => /imune|imunidade|isento|isencao/i.test(semAcento(p.doc.texto)) && p.doc.papel === 'documento_habil')
+    if (imune) observacoes.push(`A fatura (${imune.doc.tipo} ${imune.doc.numero}) declara imunidade/isencao e nao destaca retencoes (IR/PIS/COFINS/CSLL/INSS). Confira o suporte da imunidade para esta receita (locacao/adaptacoes) e a dispensa de retencao antes de concluir.`)
+  }
   const glosa = primeiro('glosa')
   if (glosa && bruto && glosa.rot.glosa.valor > 0) observacoes.push(`Glosa identificada de R$ ${moeda(glosa.rot.glosa.valor)} (“${glosa.rot.glosa.linha}”). Confira se o bruto já está líquido da glosa antes de comparar com liquidação/pagamento.`)
   // 3) Percentuais esperados sobre o bruto (INSS 11%, ISS 5%, PIS/COFINS/CSLL 4,65%)
@@ -412,7 +421,7 @@ export function analiseDetalhada(docs) {
     if (p.rot.liquido && faturado != null && totRet && totRet.rot.totalRetencoes.valor > 0
       && Math.abs(p.rot.liquido.valor - faturado) < 0.005)
       problemas.push(`valor líquido lançado igual ao faturado (R$ ${moeda(p.rot.liquido.valor)}), sem abater as retenções de R$ ${moeda(totRet.rot.totalRetencoes.valor)}`)
-    if (/situacao:\s*pendente/.test(t)) problemas.push('situação Pendente')
+    if (/situacao:\s*pendente/.test(t) || /\bsituacao\s*:?\s*pen\b/.test(t)) problemas.push('situação Pendente')
     if (/atestado por:\s*-/.test(t)) problemas.push('campo “Atestado Por” vazio')
     if (problemas.length) achados.push({ codigo: '001', titulo: 'Instrumento de cobrança inadequado', detalhe: `No ${p.doc.tipo} ${p.doc.numero}: ${problemas.join('; ')}.`, evidencias: [p.rot.liquido?.linha].filter(Boolean), recomendacao: 'Ajustar o líquido no Contratos.gov, concluir o atesto e a situação do instrumento.' })
   }
@@ -461,6 +470,108 @@ export function analiseDetalhada(docs) {
     if (m && liquido && Math.abs(num(m[1]) - liquido.rot.liquido.valor) >= 0.005
       && Math.abs(num(m[1]) - liquido.rot.liquido.valor) <= 1) {
       observacoes.push(`Na nota (${p.doc.tipo} ${p.doc.numero}) o repasse a terceiros é R$ ${moeda(num(m[1]))}, divergente do líquido de R$ ${moeda(liquido.rot.liquido.valor)} por R$ ${moeda(Math.abs(num(m[1]) - liquido.rot.liquido.valor))}. Confira o centavo.`)
+    }
+  }
+
+
+  // 14) Certidões juntadas vencidas na data da liquidação/pagamento.
+  // SICAF posterior com validade vigente do mesmo tipo regulariza aquele
+  // tipo; estadual/municipal pendentes no SICAF continuam achado.
+  {
+    const dataRef = (() => {
+      const m = textoConjunto.match(/dt\.?\s*liquida[cç][aã]o(?:\s+de\s+despesa)?\s*:?\s*(\d{2})\/(\d{2})\/(20\d{2})/i)
+        || textoConjunto.match(/data\s+emissao\s*:?\s*\d{2}(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)(20\d{2})/i)
+      if (!m) return null
+      if (m[3]) return `${m[3]}-${m[2]}-${m[1]}`
+      const mm = { jan:'01',fev:'02',mar:'03',abr:'04',mai:'05',jun:'06',jul:'07',ago:'08',set:'09',out:'10',nov:'11',dez:'12' }[m[1].toLowerCase()]
+      return `${m[2]}-${mm}-01`
+    })()
+    const tiposCert = [
+      ['municipal', /certid[aã]o[^.]{0,120}municipal|fazenda municipal|secretaria municipal|prefeitura municipal|tributos municipais/i],
+      ['FGTS/CRF', /certificado de regularidade do fgts|\bcrf\b|fundo de garantia/i],
+      ['CNDT (trabalhista)', /certid[aã]o negativa de d[eé]bitos trabalhistas|\bcndt\b/i],
+      ['federal (RFB/PGFN)', /tributos federais|d[ií]vida ativa da uni[aã]o/i],
+      ['estadual', /certid[aã]o negativa de d[eé]bitos estaduais|fazenda estadual|sefaz/i],
+    ]
+    // Validades vigentes no SICAF por tipo (consulta posterior regulariza)
+    const sicaf = porDoc.find((p) => /sicaf/i.test(p.doc.tipo || ''))
+    const sicafVigente = (tipo) => {
+      if (!sicaf || !dataRef) return false
+      const t = semAcento(sicaf.doc.texto)
+      const padroes = {
+        'municipal': /receita municipal[^0-9]{0,40}(\d{2})\/(\d{2})\/(20\d{2})/,
+        'FGTS/CRF': /fgts\s+(\d{2})\/(\d{2})\/(20\d{2})/,
+        'CNDT (trabalhista)': /trabalhista validade:\s*(\d{2})\/(\d{2})\/(20\d{2})/,
+        'federal (RFB/PGFN)': /receita federal e pgfn\s+(\d{2})\/(\d{2})\/(20\d{2})/,
+        'estadual': /receita estadual[^0-9]{0,40}(\d{2})\/(\d{2})\/(20\d{2})/,
+      }
+      const m = t.match(padroes[tipo] || /$^/)
+      return !!m && `${m[3]}-${m[2]}-${m[1]}` >= dataRef
+    }
+    if (dataRef) {
+      const vencidas = []
+      for (const p of porDoc) {
+        if (!/certid/i.test(p.doc.tipo || '') || /sicaf/i.test(p.doc.tipo || '')) continue
+        const t = String(p.doc.texto || '')
+        // Cada certidão do feixe: tipo pelo contexto anterior à validade
+        const reVal = /(?:(?:ser[aá]\s+)?v[aá]lida\s+at[eé]|validade\s*:?\s*(?:\d{2}\/\d{2}\/20\d{2}\s+a\s+)?|v[aá]lida\s+por\s+\d+\s*\(?\w*\)?\s*dias[^.]{0,80}?at[eé])\s*(\d{2})\/(\d{2})\/(20\d{2})/gi
+        let m
+        while ((m = reVal.exec(t)) !== null) {
+          const validade = `${m[3]}-${m[2]}-${m[1]}`
+          if (validade >= dataRef) continue
+          const ctx = t.slice(Math.max(0, m.index - 900), m.index)
+          // Tipo é o marcador mais próximo antes da validade (feixe com
+          // várias certidões: o contexto inteiro misturaria os tipos).
+          const tipo = tiposCert.map(([nome, re]) => {
+            const ms = [...ctx.matchAll(new RegExp(re.source, 'gi'))]
+            return { nome, pos: ms.length ? ms[ms.length - 1].index : -1 }
+          }).sort((a, b) => b.pos - a.pos)[0]?.pos >= 0
+            ? tiposCert.map(([nome, re]) => {
+                const ms = [...ctx.matchAll(new RegExp(re.source, 'gi'))]
+                return { nome, pos: ms.length ? ms[ms.length - 1].index : -1 }
+              }).sort((a, b) => b.pos - a.pos)[0].nome : null
+          if (tipo && !sicafVigente(tipo) && !vencidas.some((v) => v.tipo === tipo))
+            vencidas.push({ tipo, validade: `${m[1]}/${m[2]}/${m[3]}`, doc: p.doc })
+        }
+      }
+      if (vencidas.length) achados.push({ codigo: '001', titulo: 'Certidões vencidas na liquidação/pagamento',
+        documentos: [...new Set(vencidas.map((v) => v.doc.numero))],
+        detalhe: `Certidões juntadas já vencidas na data de referência da liquidação: ${vencidas.map((v) => `${v.tipo} válida até ${v.validade}`).join('; ')}. A regularidade deve estar vigente no pagamento.`,
+        evidencias: [], recomendacao: 'Acostar certidões vigentes (ou consulta SICAF vigente de cada tipo) e registrar a regularização; sem isso, ocorrência 001.' })
+    }
+    if (sicaf && /possui pendencia|possui pendencias/.test(semAcento(sicaf.doc.texto))) {
+      observacoes.push(`A consulta SICAF (${sicaf.doc.tipo} ${sicaf.doc.numero}) indica pendencia(s) em niveis de cadastramento (ex.: regularidade estadual/municipal vencida). Confira a atualizacao do cadastro do fornecedor.`)
+    }
+  }
+  // 15) Atesto que refere nota/fatura diferente da peça hábil do pagamento
+  {
+    const habilNota = porDoc.find((p) => p.doc.papel === 'documento_habil')
+    const numHabil = habilNota && (habilNota.nfse || (String(habilNota.doc.tipo || '').match(/^nota\s+(\d{4,12})/i) || [])[1])
+    if (numHabil) for (const p of porDoc) {
+      if (p.doc.papel !== 'atesto') continue
+      const m = String(p.doc.texto || '').match(/nota\s+fiscal\s+n[ºo°.]?\s*(\d{4,12})/i)
+        || String(p.doc.texto || '').match(/fatura\s+n[ºo°.]?\s*(\d{4,12})/i)
+      if (m && m[1].replace(/^0+/, '') !== String(numHabil).replace(/^0+/, '')) {
+        achados.push({ codigo: '001', titulo: 'Atesto refere outra nota/fatura',
+          documentos: [p.doc.numero],
+          detalhe: `O atesto (${p.doc.tipo} ${p.doc.numero}) refere a nota/fatura ${m[1]}, mas a peça hábil deste pagamento é a ${numHabil} (${habilNota.doc.tipo} ${habilNota.doc.numero}). O atesto precisa cobrir a fatura liquidada.`,
+          evidencias: [String(p.doc.texto).split('\n').find((l) => /nota fiscal|fatura/i.test(l))?.trim().slice(0, 220)].filter(Boolean),
+          recomendacao: 'Emitir/corrigir o atesto referindo a fatura deste pagamento.' })
+      }
+    }
+  }
+  // 16) CNPJ com dígitos transpostos (raiz quase igual, mesma filial):
+  // provável erro de digitação do tomador/prestador na fatura.
+  {
+    const dist = (a, b) => { let d = 0; for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i]) d++; return d }
+    for (let i = 0; i < todosCnpj.length; i++) for (let j = i + 1; j < todosCnpj.length; j++) {
+      const a = todosCnpj[i], b = todosCnpj[j]
+      if (a.slice(11) === b.slice(11) && a.slice(0, 10) !== b.slice(0, 10)
+        && dist(a.replace(/\D/g, '').slice(0, 8), b.replace(/\D/g, '').slice(0, 8)) <= 2) {
+        achados.push({ codigo: '001', titulo: 'CNPJ provavelmente digitado errado',
+          detalhe: `As peças trazem ${a} e ${b}: mesma filial, raiz com dígitos transpostos — provável erro de digitação em uma das peças. Confira o cadastro oficial do tomador/prestador.`,
+          evidencias: [], recomendacao: 'Corrigir o CNPJ na fatura/recibo conforme o cadastro oficial.' })
+      }
     }
   }
 

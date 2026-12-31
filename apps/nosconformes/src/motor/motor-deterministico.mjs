@@ -56,6 +56,7 @@ const OBJETOS = [
   { nome: 'Diárias', re: /\bdi[áa]rias\b|SCDP/i },
   { nome: 'Suprimento de fundos', re: /suprimento\s+de\s+fundos|cart[ãa]o\s+de\s+pagamento\s+do\s+governo/i },
   { nome: 'Serviços terceirizados / contrato', re: /contrato\s+n[ºo]|termo\s+aditivo|servi[çc]os\s+continuados|terceirizad/i },
+  { nome: 'Locação de imóvel / aluguel', re: /aluguel|loca[cç][aã]o\s+de\s+im[oó]ve/i },
   { nome: 'Aquisição de material', re: /material\s+de\s+consumo|aquisi[çc][aã]o\s+de\s+material|nota\s+fiscal/i },
   { nome: 'Movimentação de almoxarifado', re: /\bRMA\b/i },
   { nome: 'Movimentação de bens móveis', re: /\bRMB\b/i },
@@ -498,7 +499,13 @@ export function montarParecer (extracao, paginas) {
   }
 
   return {
-    processo: extracao.processos[0] || docs[0] && docs[0].tipo || 'não identificado',
+    processo: (() => {
+      const cont = {}
+      for (const d of docs) for (const pr of extracao.processos)
+        cont[pr] = (cont[pr] || 0) + (String(d.texto || '').split(pr).length - 1)
+      return [...extracao.processos].sort((a, b) => (cont[b] || 0) - (cont[a] || 0))[0]
+        || (docs[0] && docs[0].tipo) || 'não identificado'
+    })(),
     processosEncontrados: extracao.processos,
     objeto,
     valorTotal,
