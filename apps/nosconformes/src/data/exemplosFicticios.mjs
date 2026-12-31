@@ -42,6 +42,9 @@ function textoExemplo(caso) {
     'Assinado eletronicamente por Fulano Diretor',
     `Despacho 1000003 SEI ${processo} / pg. 3`,
     'Fim da página 3',
+    'Certidões de regularidade fiscal e trabalhista vigentes',
+    `Certidões 1000004 SEI ${processo} / pg. 4`,
+    'Fim da página 4',
   ].join('\n')
 }
 
@@ -84,8 +87,18 @@ export function reconciliarChecklist(audit, pre) {
       trechoEvidencia: (a.evidencias || []).join(' | '),
       acaoRecomendada: a.recomendacao || 'Sanear ou justificar nos autos antes do registro.',
     }))
+  const resumo = pre?.analiseDetalhada?.valoresResumo
+  const valores = resumo?.bruto?.valor != null ? {
+    valorBruto: resumo.bruto.valor,
+    retencoes: resumo.totalRetencoes?.valor ?? 0,
+    valorLiquido: resumo.liquido?.valor ?? 0,
+    detalheRetencoes: Object.entries(resumo.componentes || {})
+      .map(([k, c]) => `${{ ir: 'IR', pisCofinsCsll: 'PIS/COFINS/CSLL', inss: 'INSS', iss: 'ISS', contaVinculada: 'Conta Vinculada' }[k] || k} R$ ${Number(c.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`)
+      .join(' + '),
+  } : audit.valores
   return {
     ...audit,
+    valores,
     checklistAvaliado: checklist,
     restricoesDetectadas: [...(audit.restricoesDetectadas || []), ...novas],
     preParecerDeterministico: pre,

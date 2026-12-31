@@ -17,6 +17,26 @@ export function AnaliseDetalhada({ pre }: { pre: any }) {
         <p className="text-sm opacity-80 mt-1">{det?.limite}</p>
       </div>
 
+      {det?.valoresResumo?.bruto && (
+        <div className="rounded-xl border border-black/10 dark:border-white/10 p-4">
+          <h4 className="font-black text-base">Valores do processo</h4>
+          <ul className="mt-2 space-y-1 text-base">
+            <li><strong>Valor bruto:</strong> R$ {Number(det.valoresResumo.bruto.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              <span className="block text-sm opacity-80">{det.valoresResumo.bruto.evidencia} ({det.valoresResumo.bruto.documento})</span></li>
+            {Object.entries(det.valoresResumo.componentes || {}).map(([k, c]: [string, any]) => (
+              <li key={k}><strong>{{ ir: 'IR', pisCofinsCsll: 'PIS/COFINS/CSLL', inss: 'INSS', iss: 'ISS', contaVinculada: 'Conta Vinculada' }[k] || k}:</strong> R$ {Number(c.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                <span className="block text-sm opacity-80">{c.evidencia} ({c.documento})</span></li>
+            ))}
+            {det.valoresResumo.totalRetencoes && (
+              <li><strong>Total das retenções:</strong> R$ {Number(det.valoresResumo.totalRetencoes.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                <span className="block text-sm opacity-80">{det.valoresResumo.totalRetencoes.evidencia}{det.valoresResumo.totalRetencoes.documento ? ` (${det.valoresResumo.totalRetencoes.documento})` : ''}</span></li>)}
+            {det.valoresResumo.liquido && (
+              <li><strong>Valor líquido:</strong> R$ {Number(det.valoresResumo.liquido.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                <span className="block text-sm opacity-80">{det.valoresResumo.liquido.evidencia} ({det.valoresResumo.liquido.documento})</span></li>)}
+          </ul>
+        </div>
+      )}
+
       {parecer?.porDocumento?.length > 0 && (
         <ul className="space-y-2">
           {parecer.porDocumento.map((d: any, i: number) => (

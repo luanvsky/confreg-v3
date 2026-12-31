@@ -1816,6 +1816,13 @@ export function ProcessPdfAnalyzer({
                   {v==='COM' && <>Encontramos {auditResult.restricoesDetectadas.length} problema(s): {auditResult.restricoesDetectadas.map(r=>codigoLeigo(r.codigo).titulo.toLowerCase()).join('; ')}.</>}
                   {v==='PENDENTE' && 'Não deu para confirmar tudo com o que foi enviado. Em geral, falta documento ou o PDF veio incompleto.'}
                 </p>
+                {auditResult.valores?.valorBruto > 0 && (
+                  <p className="text-base mt-3">
+                    <strong>Valores:</strong> bruto R$ {Number(auditResult.valores.valorBruto).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {' · '}retenções R$ {Number(auditResult.valores.retencoes || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {' · '}líquido R$ {Number(auditResult.valores.valorLiquido || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    {auditResult.valores.detalheRetencoes && <span className="block text-sm opacity-90 mt-0.5">{auditResult.valores.detalheRetencoes}</span>}
+                  </p>)}
                 <p className="text-base mt-3"><strong>O que fazer agora:</strong> {L.oQueFazer}</p>
                 {auditResult.checklistAvaliado?.length>0 && (
                   <ul className="mt-4 space-y-1.5 text-base">

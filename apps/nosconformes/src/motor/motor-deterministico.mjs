@@ -22,7 +22,10 @@ import { analiseDetalhada } from './analise-detalhada.mjs'
 const PAPEIS = [
   { papel: 'empenho',         re: /nota\s+de\s+empenho|^NE\b|\bempenho\b/i,                              exige: false },
   { papel: 'pesquisa_precos', re: /estimativa\s+de\s+pre[cç]os|pesquisa\s+de\s+pre[cç]os|mapa\s+comparativo|cota[cç][aã]o/i, exige: false },
-  { papel: 'documento_habil', re: /planilha\s+de\s+pagamento|rela[cç][aã]o\s+de\s+pagamento|nota\s+fiscal|fatura|recibo|\bRMA\b|\bRMB\b|folha\s+de\s+pagamento/i, exige: true },
+  { papel: 'certidoes',       re: /certid|sicaf|regularidade\s+fiscal/i, exige: false },
+  { papel: 'atesto',          re: /^atesto|atesto\s+liquida/i, exige: false },
+  { papel: 'instrumento_cobranca', re: /instrumento\s+de\s+cobran/i, exige: false },
+  { papel: 'documento_habil', re: /planilha\s+de\s+pagamento|rela[cç][aã]o\s+de\s+pagamento|nota\s+fiscal|nfs-?e|^nota\s+\d|\bfatura\b|recibo|\bRMA\b|\bRMB\b|folha\s+de\s+pagamento/i, exige: true },
   { papel: 'liquidacao',      re: /escritura|nota\s+de\s+sistema|nota\s+de\s+lan[cç]amento|^NS\b|^NL\b/i, exige: false },
   { papel: 'pagamento',       re: /ordem\s+banc[aá]ria|^OB\b|comprovante\s+de\s+pagamento|extrato/i,      exige: false },
   { papel: 'retencao',        re: /\bDARF\b|^DF\b|guia\s+de\s+recolhimento|\bGPS\b|\bGRU\b/i,             exige: false },
@@ -423,7 +426,7 @@ export function montarParecer (extracao, paginas) {
   }
 
   const habils = docs.filter((d) => d.papel === 'documento_habil' && d.referencia !== null)
-  const valorTotal = habils.length ? habils[0].referencia : null
+  const valorTotal = detalhada.valoresResumo?.bruto?.valor ?? (habils.length ? habils[0].referencia : null)
 
   /* Resultado por documento */
   const documentos = docs.map((d) => {
@@ -459,6 +462,7 @@ export function montarParecer (extracao, paginas) {
   if (habilComValor.length && !conferencias.length) pendencias.push('Sem liquidação/pagamento com valor para confrontar com o documento hábil: conferência não realizada.')
   if (conferencias.some((c) => !c.bate && c.estimado)) pendencias.push('Divergência com valor estimado (sem linha de total/valor): não conclusiva, exige conferência manual dos valores.')
   if (docs.some((d) => d.papel === 'despacho_autorizacao') && !autorizacaoAssinada) pendencias.push('Despacho de autorização sem assinatura eletrônica localizada.')
+  for (const d of emImagem) pendencias.push(`Falta conferir visualmente: ${d.tipo} ${d.numero} (páginas ${d.paginas.join(', ')}) veio em imagem, sem texto legível — valores dessa peça não foram conferidos.`)
   const evidenciaPositiva = habilComValor.length > 0 && conferenciaPositiva && autorizacaoAssinada && !extracao.textoSemPaginas
 
   /* Parecer final */
@@ -497,6 +501,7 @@ export function montarParecer (extracao, paginas) {
       inventario: detalhada.inventario,
       conferencias: detalhada.conferencias,
       divergencias: detalhada.achados,
+      valoresResumo: detalhada.valoresResumo,
       limite: 'Esta análise enxerga só o PDF/texto público enviado. Documentos internos ou restritos do SEI não entram: o que depender deles aparece como “falta conferir”.',
     },
     parecerEstruturado: {

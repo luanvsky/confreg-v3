@@ -107,7 +107,23 @@ function aplicarVereditoDeterministico(audit: any, pre: any) {
     { item: "Despacho de autorização assinado", status: tem(/despacho_autorizacao/) ? "CONFORME" : "NÃO CONFORME", observacao: tem(/despacho_autorizacao/) ? "Autorização localizada; confira assinatura no pré-parecer." : "Autorização não localizada (código 003)." },
     { item: "Pendências de instrução", status: audit.resultado === "PENDENTE DE INSTRUÇÃO" ? "NÃO VERIFICADO" : "CONFORME", observacao: (pre.pendencias || []).join(" ") || pre.motivo || "" },
   ];
-  if (typeof pre.valorTotal === "number") {
+  // Valores do cartão vêm do resumo determinístico (bruto, retenções com
+  // componentes e líquido, com evidência). Antes o líquido era igualado ao
+  // bruto e as retenções ficavam zeradas: "nem os valores aparecem".
+  const resumo = pre.analiseDetalhada?.valoresResumo;
+  if (resumo?.bruto?.valor != null) {
+    const nomes: Record<string, string> = { ir: "IR", pisCofinsCsll: "PIS/COFINS/CSLL", inss: "INSS", iss: "ISS", contaVinculada: "Conta Vinculada" };
+    const comps = Object.entries(resumo.componentes || {})
+      .map(([k, c]: [string, any]) => `${nomes[k] || k} R$ ${Number(c.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`)
+      .join(" + ");
+    audit.valores = {
+      ...(audit.valores || {}),
+      valorBruto: resumo.bruto.valor,
+      retencoes: resumo.totalRetencoes?.valor ?? 0,
+      valorLiquido: resumo.liquido?.valor ?? Math.max(0, Math.round((resumo.bruto.valor - (resumo.totalRetencoes?.valor ?? 0)) * 100) / 100),
+      detalheRetencoes: comps ? `Retenções: ${comps}` : (audit.valores?.detalheRetencoes || ""),
+    };
+  } else if (typeof pre.valorTotal === "number") {
     audit.valores = { ...(audit.valores || {}), valorBruto: pre.valorTotal, valorLiquido: pre.valorTotal, detalheRetencoes: audit.valores?.detalheRetencoes || "" };
   }
   audit.parecerConclusivo = pre.motivo || audit.parecerConclusivo;
