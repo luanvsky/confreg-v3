@@ -431,7 +431,9 @@ export function montarParecer (extracao, paginas) {
   /* Resultado por documento */
   const documentos = docs.map((d) => {
     const meusAchados = achados.filter((a) =>
-      d.numero && (String(a.detalhe).includes(d.numero) || String(a.titulo).includes(d.tipo || '@@')))
+      d.numero && (Array.isArray(a.documentos)
+        ? a.documentos.includes(d.numero)
+        : (String(a.detalhe).includes(d.numero) || String(a.titulo).includes(d.tipo || '@@'))))
     const minhasObs = observacoes.filter((o) => o.includes(d.numero))
     const conferido = d.referencia !== null
     return {
@@ -440,7 +442,7 @@ export function montarParecer (extracao, paginas) {
       arquivo: d.arquivo,
       paginas: d.paginas,
       papel: d.papel,
-      resultado: meusAchados.length ? 'COM RESTRIÇÃO' : 'SEM RESTRIÇÃO',
+      resultado: meusAchados.length ? 'COM RESTRIÇÃO' : (d.soImagem ? 'PENDENTE' : 'SEM RESTRIÇÃO'),
       ocorrencia: meusAchados.map((a) => a.titulo + ' — ' + a.detalhe).join(' '),
       observacoes: minhasObs.join(' '),
       valorReferencia: conferido ? d.referencia : null,
@@ -460,7 +462,10 @@ export function montarParecer (extracao, paginas) {
   if (extracao.textoSemPaginas) pendencias.push('Texto sem páginas estruturadas: não é possível atribuir valores e assinaturas a cada documento. Envie o PDF do processo gerado no SEI.')
   if (!habilComValor.length && docs.some((d) => d.papel === 'documento_habil')) pendencias.push('Documento hábil sem valor de referência legível: conferência de valores não realizada.')
   if (habilComValor.length && !conferencias.length) pendencias.push('Sem liquidação/pagamento com valor para confrontar com o documento hábil: conferência não realizada.')
-  if (conferencias.some((c) => !c.bate && c.estimado)) pendencias.push('Divergência com valor estimado (sem linha de total/valor): não conclusiva, exige conferência manual dos valores.')
+  // Divergência estimada hábil(líquido) × NS(bruto) já explicada pelas
+  // retenções conferidas na camada detalhada não é pendência.
+  const explicadoPorRetencoes = detalhada.conferencias.some((c) => c.bate && /bruto − retenções|soma das retenções/i.test(c.titulo))
+  if (conferencias.some((c) => !c.bate && c.estimado) && !explicadoPorRetencoes) pendencias.push('Divergência com valor estimado (sem linha de total/valor): não conclusiva, exige conferência manual dos valores.')
   if (docs.some((d) => d.papel === 'despacho_autorizacao') && !autorizacaoAssinada) pendencias.push('Despacho de autorização sem assinatura eletrônica localizada.')
   for (const d of emImagem) pendencias.push(`Falta conferir visualmente: ${d.tipo} ${d.numero} (páginas ${d.paginas.join(', ')}) veio em imagem, sem texto legível — valores dessa peça não foram conferidos.`)
   const evidenciaPositiva = habilComValor.length > 0 && conferenciaPositiva && autorizacaoAssinada && !extracao.textoSemPaginas

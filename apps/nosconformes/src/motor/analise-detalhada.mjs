@@ -48,6 +48,10 @@ export function extrairRotulados(texto) {
     return false
   }
   const linhas = String(texto || '').split('\n').map((l) => l.trim())
+  if (/issqn\s+a\s+reter/i.test(texto) && /\(\s*x\s*\)\s*n[aã]o/i.test(texto)
+      && !/\(\s*x\s*\)\s*sim/i.test(texto)) {
+    rot.issNaoRetido = { valor: null, linha: 'ISSQN a Reter: ( ) Sim (X) Não' }
+  }
   const valorSozinho = (linha) => {
     // Valor no início da linha seguinte, sozinho ou seguido de coluna
     // vizinha separada por tab ("R$ 286,85\tTRIBUTAÇÃO FEDERAL").
@@ -58,9 +62,9 @@ export function extrairRotulados(texto) {
   for (let i = 0; i < linhas.length; i++) {
     const linha = linhas[i]; if (!linha) continue
     // ISS declarado não retido: registra o fato, sem valor de retenção.
-    if (!rot.issNaoRetido && /reten[cç][aã]o\s+do\s+issqn/i.test(linha)) {
-      const perto = [linha, linhas[i + 1] || ''].join(' ')
-      if (/n[aã]o\s+retido/i.test(perto)) rot.issNaoRetido = { valor: null, linha: perto.slice(0, 220) }
+    if (!rot.issNaoRetido && /reten[cç][aã]o\s+do\s+issqn|issqn\s+a\s+reter/i.test(linha)) {
+      const perto = [linha, linhas[i + 1] || '', linhas[i + 2] || ''].join(' ')
+      if (/n[aã]o\s+retido|\(\s*x\s*\)\s*n[aã]o/i.test(perto)) rot.issNaoRetido = { valor: null, linha: perto.slice(0, 220) }
     }
     for (const [chave, re] of defs) {
       if (rot[chave] || !re.test(linha) || excluir(chave, linha)) continue
@@ -92,6 +96,14 @@ function competencias(texto) {
   // Período de faturamento/prestação ("01/11/2026 a 30/11/2026")
   const rePeriodo = /(?:periodo|prestacao)[^0-9]{0,40}\d{2}\/(0[1-9]|1[0-2])\/(20\d{2})\s*a\s*\d{2}\/(0[1-9]|1[0-2])\/(20\d{2})/g
   while ((m = rePeriodo.exec(t)) !== null) { add(Number(m[1]), m[2]); add(Number(m[3]), m[4]) }
+  // Layout em colunas (NFS-e municipal): rótulos vêm antes dos valores e a
+  // competência cai sozinha numa linha "12/2026", longe do rótulo.
+  if (/competencia/.test(t)) {
+    for (const linha of String(texto || '').split('\n')) {
+      const mm = linha.trim().match(/^(0[1-9]|1[0-2])\/(20\d{2})$/)
+      if (mm) add(Number(mm[1]), mm[2])
+    }
+  }
   const re2 = /(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s*(?:de|\/)\s*(20\d{2})/g
   while ((m = re2.exec(t)) !== null) {
     const ctx = t.slice(Math.max(0, m.index - 60), m.index)
@@ -108,10 +120,16 @@ function rotuloNumero(texto, re) {
 function contratosDe(texto) {
   const t = String(texto || '').replace(/\s+/g, ' ')
   const out = new Set(); let m
-  const reAno = /contrato\s*(?:n[ºo°.]?\s*)?:?\s*0*(\d{1,5})\s*\/\s*(20\d{2})/gi
+  const reAno = /contrato[\s.:ºo°n-]*0*(\d{1,5})\s*\/\s*(20\d{2})/gi
   while ((m = reAno.exec(t)) !== null) out.add(`${Number(m[1])}/${m[2]}`)
-  const reSemAno = /(?:n[ºo°.]?\s*do\s+contrato|ref\.?\s*contrato|contrato)\s*:\s*(\d{4,6})\b/gi
-  while ((m = reSemAno.exec(t)) !== null) out.add(m[1])
+  // Sem ano ("Contrato: 11272"): não vale se seguido de "/ano" (é o mesmo
+  // contrato com ano), nem "UG do Contrato: 158134" (é a unidade gestora).
+  const reSemAno = /(?<!ug\s)(?:n[ºo°.]?\s*do\s+contrato|ref\.?\s*contrato|contrato)\s*:\s*0*(\d{4,6})\b(?!\s*\/)/gi
+  while ((m = reSemAno.exec(t)) !== null) {
+    if (/ug\s+do\s+$/i.test(t.slice(Math.max(0, m.index - 12), m.index))) continue
+    const v = String(Number(m[1]))
+    if (![...out].some((c) => c.split('/')[0] === v)) out.add(v)
+  }
   return [...out]
 }
 function nfseDe(texto, tipo) {
@@ -171,28 +189,59 @@ export function analiseDetalhada(docs) {
         'As parcelas da conta vinculada somam o total informado.', 'As parcelas da conta vinculada não somam o total informado.')
     }
   }
-  // 2) Bruto − retenções × líquido; glosa
-  const bruto = preferir('bruto'), liquido = preferir('liquido'), totRet = preferir('totalRetencoes')
+  // 2) Bruto − retenções × líquido; glosa. Sem total rotulado legível, o
+  // total é a soma dos componentes destacados na nota/RANFS (declarado).
+  const bruto = preferir('bruto'), liquido = preferir('liquido')
+  const somaComp = ['ir', 'pisCofinsCsll', 'inss', 'iss', 'contaVinculada']
+    .reduce((soma, k) => { const p = preferir(k); return p ? soma + p.rot[k].valor : soma }, 0)
+  const totRetRot = preferir('totalRetencoes')
+  const totRetValor = totRetRot ? totRetRot.rot.totalRetencoes.valor
+    : (somaComp > 0 ? Math.round(somaComp * 100) / 100 : null)
+  const totRet = totRetValor != null ? { rot: { totalRetencoes: { valor: totRetValor, linha: totRetRot ? totRetRot.rot.totalRetencoes.linha : 'Soma dos componentes de retenção identificados na nota.' } } } : null
   if (bruto && liquido && totRet) {
-    conferir('Valor bruto − retenções × valor líquido', liquido.rot.liquido.valor, bruto.rot.bruto.valor - totRet.rot.totalRetencoes.valor,
+    conferir('Soma das retenções × bruto − líquido', bruto.rot.bruto.valor - liquido.rot.liquido.valor, totRetValor,
+      [bruto.rot.bruto.linha, liquido.rot.liquido.linha],
+      'A soma das retenções bate com a diferença entre bruto e líquido.', 'A soma das retenções não bate com a diferença entre bruto e líquido.')
+    conferir('Valor bruto − retenções × valor líquido', liquido.rot.liquido.valor, bruto.rot.bruto.valor - totRetValor,
       [bruto.rot.bruto.linha, totRet.rot.totalRetencoes.linha, liquido.rot.liquido.linha],
       'Bruto menos retenções é igual ao líquido.', 'Bruto menos retenções não fecha com o líquido informado.')
   }
   const glosa = primeiro('glosa')
-  if (glosa && bruto) observacoes.push(`Glosa identificada de R$ ${moeda(glosa.rot.glosa.valor)} (“${glosa.rot.glosa.linha}”). Confira se o bruto já está líquido da glosa antes de comparar com liquidação/pagamento.`)
+  if (glosa && bruto && glosa.rot.glosa.valor > 0) observacoes.push(`Glosa identificada de R$ ${moeda(glosa.rot.glosa.valor)} (“${glosa.rot.glosa.linha}”). Confira se o bruto já está líquido da glosa antes de comparar com liquidação/pagamento.`)
   // 3) Percentuais esperados sobre o bruto (INSS 11%, ISS 5%, PIS/COFINS/CSLL 4,65%)
   if (bruto) {
     for (const [chave, pct, nome] of [['inss', 0.11, 'INSS (11% do bruto)'], ['iss', 0.05, 'ISS (5% do bruto)'], ['pisCofinsCsll', 0.0465, 'PIS/COFINS/CSLL (4,65% do bruto)']]) {
       const achou = primeiro(chave)
-      if (achou) conferir(nome, Math.round(bruto.rot.bruto.valor * pct * 100) / 100, achou.rot[chave].valor,
+      if (achou && achou.rot[chave].valor === 0) {
+        observacoes.push(`${nome.split(' (')[0]} consta zerado na nota (${achou.doc.tipo} ${achou.doc.numero}): sem retenção destacada, não há percentual a conferir. Confira se a não retenção tem suporte (ex.: locação sem mão de obra).`)
+      } else if (achou) conferir(nome, Math.round(bruto.rot.bruto.valor * pct * 100) / 100, achou.rot[chave].valor,
         [bruto.rot.bruto.linha, achou.rot[chave].linha],
         `${nome} confere sobre o valor bruto.`, `${nome} não confere sobre o valor bruto — pode ser base de cálculo diferente; peça a memória.`)
     }
   }
+    // IR: alíquota varia por serviço (1,5% a 4,8% na IN 1.234/2012);
+    // confere contra a alíquota conhecida mais próxima, sem inventar.
+    const irAchou = primeiro('ir')
+    if (irAchou && irAchou.rot.ir.valor > 0) {
+      const aliquotas = [0.015, 0.024, 0.036, 0.048]
+      const melhor = aliquotas.reduce((a, b) =>
+        Math.abs(bruto.rot.bruto.valor * b - irAchou.rot.ir.valor) < Math.abs(bruto.rot.bruto.valor * a - irAchou.rot.ir.valor) ? b : a)
+      const esperado = Math.round(bruto.rot.bruto.valor * melhor * 100) / 100
+      if (Math.abs(esperado - irAchou.rot.ir.valor) < 0.02) {
+        conferir(`IR (${String(melhor * 100).replace('.', ',')}% do bruto)`, esperado, irAchou.rot.ir.valor,
+          [bruto.rot.bruto.linha, irAchou.rot.ir.linha],
+          'IR confere sobre o valor bruto.', 'IR não confere sobre o valor bruto.')
+      } else {
+        observacoes.push(`IR de R$ ${moeda(irAchou.rot.ir.valor)} não corresponde a alíquota usual (1,5%–4,8%) sobre o bruto: peça a memória de cálculo.`)
+      }
+    }
   // 4) Competência divergente entre peças
   const todasComp = [...new Set(porDoc.flatMap((p) => p.competencias))]
   if (todasComp.length > 1) {
-    achados.push({ codigo: '001', titulo: 'Competência divergente entre documentos', detalhe: `As peças indicam competências diferentes: ${todasComp.join(' × ')}. ${porDoc.filter((p) => p.competencias.length).map((p) => `${p.doc.tipo} ${p.doc.numero}: ${p.competencias.join(', ')}`).join('; ')}.`, evidencias: [], recomendacao: 'Corrigir o período de competência na peça divergente (NFS-e/RANFS) ou justificar nos autos.' })
+    const contComp = {}; porDoc.forEach((p) => p.competencias.forEach((c) => contComp[c] = (contComp[c] || 0) + 1))
+    const compMaioria = Object.entries(contComp).sort((a, b) => b[1] - a[1])[0][0]
+    achados.push({ codigo: '001', titulo: 'Competência divergente entre documentos',
+      documentos: porDoc.filter((p) => p.competencias.some((c) => c !== compMaioria)).map((p) => p.doc.numero), detalhe: `As peças indicam competências diferentes: ${todasComp.join(' × ')}. ${porDoc.filter((p) => p.competencias.length).map((p) => `${p.doc.tipo} ${p.doc.numero}: ${p.competencias.join(', ')}`).join('; ')}.`, evidencias: [], recomendacao: 'Corrigir o período de competência na peça divergente (NFS-e/RANFS) ou justificar nos autos.' })
   }
   // 5) CNPJ mesma raiz, filial divergente
   const todosCnpj = [...new Set(porDoc.flatMap((p) => p.cnpjs))]
@@ -204,7 +253,12 @@ export function analiseDetalhada(docs) {
   // 6) Contrato / NFS-e / empenho inconsistentes
   {
     const vals = [...new Set(porDoc.flatMap((p) => p.contratos))]
-    if (vals.length > 1) achados.push({ codigo: '001', titulo: 'Contrato divergente entre documentos', detalhe: `As peças citam contratos diferentes: ${vals.join(' × ')} (${porDoc.filter((p) => p.contratos.length).map((p) => `${p.doc.tipo} ${p.doc.numero}: ${p.contratos.join(', ')}`).join('; ')}).`, evidencias: [], recomendacao: 'Confirmar o contrato correto e corrigir a citação divergente.' })
+    if (vals.length > 1) {
+      const contC = {}; porDoc.forEach((p) => p.contratos.forEach((c) => contC[c] = (contC[c] || 0) + 1))
+      const maioria = Object.entries(contC).sort((a, b) => b[1] - a[1])[0][0]
+      achados.push({ codigo: '001', titulo: 'Contrato divergente entre documentos',
+        documentos: porDoc.filter((p) => p.contratos.some((c) => c !== maioria)).map((p) => p.doc.numero), detalhe: `As peças citam contratos diferentes: ${vals.join(' × ')} (${porDoc.filter((p) => p.contratos.length).map((p) => `${p.doc.tipo} ${p.doc.numero}: ${p.contratos.join(', ')}`).join('; ')}).`, evidencias: [], recomendacao: 'Confirmar o contrato correto e corrigir a citação divergente.' })
+    }
   }
   for (const [campo, nome] of [['nfse', 'NFS-e'], ['empenho', 'Empenho']]) {
     const vals = [...new Set(porDoc.map((p) => p[campo]).filter(Boolean))]
@@ -219,14 +273,15 @@ export function analiseDetalhada(docs) {
     // NS sem rótulos: o total das retenções aparece num evento só, sem
     // segregar IR × PIS/COFINS/CSLL — também é aglutinação.
     const totFonte = porDoc.find((p) => p.rot.totalRetencoes && p !== escrituracao)
-    const totalNaEsc = totFonte && String(escrituracao.doc.texto || '').split('\n')
-      .some((l) => valoresDaLinha(l).some((v) => Math.abs(v - totFonte.rot.totalRetencoes.valor) < 0.005))
+    const totalEsperado = totFonte ? totFonte.rot.totalRetencoes.valor
+      : (fonteIr ? Math.round((fonteIr.rot.ir.valor + fontePis.rot.pisCofinsCsll.valor) * 100) / 100 : null)
+    const totalNaEsc = totalEsperado != null && String(escrituracao.doc.texto || '').split('\n')
+      .some((l) => valoresDaLinha(l).some((v) => Math.abs(v - totalEsperado) < 0.005))
     const aglutinado = (irEsc != null && fonteIr && Math.abs(irEsc - (fonteIr.rot.ir.valor + fontePis.rot.pisCofinsCsll.valor)) < 0.005)
-      || (totalNaEsc && !escrituracao.rot.ir && fonteIr
-        && Math.abs(totFonte.rot.totalRetencoes.valor - (fonteIr.rot.ir.valor + fontePis.rot.pisCofinsCsll.valor)) < 0.005)
+      || (totalNaEsc && !escrituracao.rot.ir && fonteIr)
     achados.push({ codigo: '001', titulo: aglutinado ? 'PIS/COFINS/CSLL aglutinado no IR na escrituração' : 'PIS/COFINS/CSLL ausente na escrituração',
       detalhe: aglutinado
-        ? `Na escrituração (${escrituracao.doc.tipo} ${escrituracao.doc.numero}) as retenções estão num valor só de R$ ${moeda(irEsc ?? totFonte.rot.totalRetencoes.valor)}, exatamente IR (R$ ${moeda(fonteIr.rot.ir.valor)}) + PIS/COFINS/CSLL (R$ ${moeda(fontePis.rot.pisCofinsCsll.valor)}) da nota, sem destaque separado das contribuições.`
+        ? `Na escrituração (${escrituracao.doc.tipo} ${escrituracao.doc.numero}) as retenções estão num valor só de R$ ${moeda(irEsc ?? totalEsperado)}, exatamente IR (R$ ${moeda(fonteIr.rot.ir.valor)}) + PIS/COFINS/CSLL (R$ ${moeda(fontePis.rot.pisCofinsCsll.valor)}) da nota, sem destaque separado das contribuições.`
         : `A nota destaca PIS/COFINS/CSLL de R$ ${moeda(fontePis.rot.pisCofinsCsll.valor)}, mas a escrituração (${escrituracao.doc.tipo} ${escrituracao.doc.numero}) não destaca esse valor.`,
       evidencias: [fontePis.rot.pisCofinsCsll.linha, escrituracao.rot.ir?.linha].filter(Boolean),
       recomendacao: 'Verificar o enquadramento contábil/evento e segregar IR de PIS/COFINS/CSLL, ou justificar nos autos.' })
@@ -272,7 +327,20 @@ export function analiseDetalhada(docs) {
     if (local && incid && semAcento(local[1].trim()) !== semAcento(incid[1].trim())) {
       achados.push({ codigo: '001', titulo: 'ISS não retido e local da prestação divergente', detalhe: `Na nota (${p.doc.tipo} ${p.doc.numero}) o ISS consta “Não Retido”, o local da prestação é ${local[1].trim()}/${local[2]} e o município de incidência/tomador é ${incid[1].trim()}/${incid[2]}. Falta suporte para a não retenção.`, evidencias: [p.rot.issNaoRetido.linha], recomendacao: 'Justificar a não retenção do ISS e corrigir o local da prestação, se for o caso.' })
     } else {
-      observacoes.push(`ISS declarado não retido na nota (${p.doc.tipo} ${p.doc.numero}). Confira o suporte legal da não retenção.`)
+      // NFS-e emitida em outro município + RANFS com prestação no município
+      // do tomador e ISS exigível fora: falta suporte para a não retenção.
+      const emissor = String(p.doc.texto || '').match(/PREFEITURA MUNICIPAL DE\s+([A-Za-zÀ-ÿ ]+?)(?:\n|\s{2,})/i)
+      const ranfs = porDoc.find((q) => /ranfs/i.test(q.doc.tipo || ''))
+      const localRanfs = ranfs && String(ranfs.doc.texto || '').match(/Munic[ií]pio de Presta[cç][aã]o do Servi[cç]o\s+([A-Za-zÀ-ÿ ]+?)\s*-\s*([A-Z]{2})/i)
+      if (emissor && localRanfs && semAcento(emissor[1].trim()) !== semAcento(localRanfs[1].trim())) {
+        achados.push({ codigo: '001', titulo: 'ISS não retido e local da prestação divergente',
+          documentos: [p.doc.numero],
+          detalhe: `Na nota (${p.doc.tipo} ${p.doc.numero}), emitida em ${emissor[1].trim()}, o ISS consta não retido; a RANFS (${ranfs.doc.tipo} ${ranfs.doc.numero}) indica prestação em ${localRanfs[1].trim()}/${localRanfs[2]}. Falta suporte para a não retenção e para o município de incidência.`,
+          evidencias: [p.rot.issNaoRetido.linha],
+          recomendacao: 'Justificar a não retenção do ISS e o município de incidência, ou recolher/retificar.' })
+      } else {
+        observacoes.push(`ISS declarado não retido na nota (${p.doc.tipo} ${p.doc.numero}). Confira o suporte legal da não retenção.`)
+      }
     }
   }
 
